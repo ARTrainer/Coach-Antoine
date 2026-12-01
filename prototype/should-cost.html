@@ -1,0 +1,1307 @@
+<meta charset="utf-8">
+<title>Should-Cost Workbench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: workbench — sticky header with live price, tab strip for the 3 steps + tools, content in cards on a cool steel ground */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --surface-2:#f6f8fa; --ink:#17212b; --muted:#5a6876; --line:#d5dce3;
+  --accent:#1d5fb8; --accent-ink:#ffffff; --accent-soft:#e3ecf8;
+  --ok:#1f7a4d; --warn:#a86300; --err:#b3261e; --ok-bg:#e3f3ea; --warn-bg:#fbefd9; --err-bg:#f9e1df;
+  --c-material:#2f6fdb; --c-purchased:#8a63d2; --c-machine:#e07a1f; --c-labor:#2a9d8f; --c-tooling:#b8941c; --c-subcontract:#d1495b; --c-inspection:#5f8a24; --c-logistics:#7a8794;
+  --f-head:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif; --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --surface:#1a2128; --surface-2:#202932; --ink:#e4e9ee; --muted:#97a4b1; --line:#2e3943;
+  --accent:#6aa3ef; --accent-ink:#0d1520; --accent-soft:#1e3047;
+  --ok:#5fc48f; --warn:#e9a845; --err:#f0857c; --ok-bg:#183326; --warn-bg:#3a2c12; --err-bg:#3d1d1b;
+  --c-material:#6b9cf0; --c-purchased:#ab8ae6; --c-machine:#f0974a; --c-labor:#4fc2b3; --c-tooling:#d8b53f; --c-subcontract:#ec6f7f; --c-inspection:#8dbb4c; --c-logistics:#9aa8b5;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --surface:#1a2128; --surface-2:#202932; --ink:#e4e9ee; --muted:#97a4b1; --line:#2e3943;
+  --accent:#6aa3ef; --accent-ink:#0d1520; --accent-soft:#1e3047;
+  --ok:#5fc48f; --warn:#e9a845; --err:#f0857c; --ok-bg:#183326; --warn-bg:#3a2c12; --err-bg:#3d1d1b;
+  --c-material:#6b9cf0; --c-purchased:#ab8ae6; --c-machine:#f0974a; --c-labor:#4fc2b3; --c-tooling:#d8b53f; --c-subcontract:#ec6f7f; --c-inspection:#8dbb4c; --c-logistics:#9aa8b5;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:14px;line-height:1.45;margin:0}
+table{font-size:inherit;border-collapse:collapse}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;letter-spacing:.01em;text-wrap:balance;margin:0}
+h2{font-size:1.35rem} h3{font-size:1.1rem}
+.mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.num{text-align:right;white-space:nowrap}
+.muted{color:var(--muted)} .small{font-size:.85em}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+.brand h1{font-size:1.35rem;font-weight:700}
+.badge{font-family:var(--f-mono);font-size:.72rem;padding:2px 6px;border:1px solid var(--line);border-radius:4px;color:var(--muted);white-space:nowrap}
+.live{margin-left:auto;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+.live .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.live .v{font-family:var(--f-mono);font-size:1.05rem;font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 10px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+nav.tabs button{border:0;background:transparent;padding:9px 12px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}
+nav.tabs button .step{font-family:var(--f-mono);font-size:.75rem;margin-right:6px;padding:1px 5px;border-radius:3px;background:var(--surface-2);border:1px solid var(--line)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs .sep{width:1px;background:var(--line);margin:8px 6px}
+main{padding-block:18px 60px}
+.grid{display:grid;gap:16px}
+.g-define{grid-template-columns:minmax(0,340px) minmax(0,1fr)}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.g-define,.g-2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.card > h2,.card > h3{margin-bottom:10px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.field .in{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
+.field .in:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.field input,.field select,.field textarea{border:0;background:transparent;padding:6px 8px;width:100%;min-width:0;outline:none}
+.field .u{padding:0 8px;color:var(--muted);font-size:.8rem;white-space:nowrap;font-family:var(--f-mono)}
+.field.wide{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:8px;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:var(--r);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:.85em}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--err)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.section-t{font-family:var(--f-head);font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 0 8px;font-weight:600}
+/* tree */
+.tree ul{list-style:none;margin:0;padding-left:16px;border-left:1px dashed var(--line)}
+.tree > ul{padding-left:0;border-left:0}
+.tn{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:4px;cursor:pointer;border:1px solid transparent;min-width:0}
+.tn:hover{background:var(--surface-2)}
+.tn.sel{background:var(--accent-soft);border-color:var(--accent)}
+.tn.drop{outline:2px dashed var(--accent)}
+.tn .ty{font-family:var(--f-mono);font-size:.68rem;padding:1px 4px;border-radius:3px;border:1px solid var(--line);color:var(--muted);flex:none}
+.tn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn .q{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.tn .cst{font-family:var(--f-mono);font-size:.78rem}
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+table.t{width:100%}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.t th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--surface-2);white-space:nowrap}
+table.t tr:last-child td{border-bottom:0}
+table.t td.num,table.t th.num{text-align:right}
+table.t input,table.t select{width:100%;min-width:64px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2);padding:3px 5px}
+table.t input.n{text-align:right;font-family:var(--f-mono)}
+table.t tr.grp td{background:var(--surface-2);font-weight:600}
+table.t tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+.formula{font-family:var(--f-mono);font-size:.76rem;color:var(--muted)}
+.conf{display:inline-block;font-family:var(--f-mono);font-size:.72rem;font-weight:600;width:20px;text-align:center;border-radius:3px;padding:1px 0}
+.conf.A{background:var(--ok-bg);color:var(--ok)} .conf.B{background:var(--warn-bg);color:var(--warn)} .conf.C{background:var(--err-bg);color:var(--err)}
+.alert{display:flex;gap:10px;padding:8px 10px;border-radius:var(--r);border-left:4px solid;margin-bottom:6px}
+.alert.error{background:var(--err-bg);border-color:var(--err)} .alert.warn{background:var(--warn-bg);border-color:var(--warn)} .alert.info{background:var(--accent-soft);border-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kpi .v{font-family:var(--f-mono);font-size:1.45rem;font-weight:500;margin-top:2px}
+.kpi .s{font-size:.8rem;color:var(--muted)}
+.stack{display:flex;height:26px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.stack span{display:block;height:100%}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px;margin-top:10px}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:2px;flex:none}
+.legend .lv{margin-left:auto;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:.78rem;padding:2px 8px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pills button{border:1px solid var(--line);background:var(--surface);padding:4px 10px;border-radius:14px;cursor:pointer}
+.pills button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .axis{stroke:var(--line)}
+.note{font-size:.85rem;color:var(--muted);max-width:75ch}
+textarea.code{width:100%;min-height:160px;font-family:var(--f-mono);font-size:.8rem;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);padding:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:var(--r);z-index:20;max-width:90vw}
+details summary{cursor:pointer;font-weight:500}
+.hint{font-size:.8rem;color:var(--muted)}
+@media (max-width:600px){.live{margin-left:0;width:100%;justify-content:space-between}header.top{position:static}}
+.chart{max-width:760px}
+table.t td.opc{min-width:190px}
+@media (prefers-reduced-motion:no-preference){.btn,.tn{transition:background .12s,border-color .12s}}
+</style>
+
+<header class="top">
+  <div class="wrap bar">
+    <div class="brand"><h1>Should-Cost Workbench</h1><span class="badge" id="rulesBadge"></span></div>
+    <div class="seg" role="group" aria-label="Mode"><button id="mSimple" data-act="mode" data-v="simple"></button><button id="mExpert" data-act="mode" data-v="expert"></button></div>
+    <div class="seg" role="group" aria-label="Language"><button id="lEn" data-act="lang" data-v="en">EN</button><button id="lFr" data-act="lang" data-v="fr">FR</button></div>
+    <div class="live" id="live"></div>
+  </div>
+  <div class="wrap"><nav class="tabs" id="tabs" role="tablist"></nav></div>
+</header>
+<main class="wrap" id="main"></main>
+<div class="toast" id="toast" hidden></div>
+
+<script type="application/json" id="rules-default">
+{
+  "meta": {"name": "Default ruleset — France 2026", "version": "0.1.0", "date": "2026-12-01", "currency": "EUR",
+    "notes": "Generic defaults for a French job shop. Confidence: A = your own data, B = industry standard / OEM data, C = generic assumption to calibrate.",
+    "units": {
+      "countries": {"labor_factor": "×"},
+      "labor": {"rate": "€/h"},
+      "machines": {"machine_rate": "€/h", "attendance": "ratio", "setup_h": "h", "mrr_factor": "×", "rate_factor": "×", "invest_k": "k€", "plate_x": "mm", "plate_y": "mm", "plate_z": "mm"},
+      "materials": {"density": "g/cm³", "bar_price": "€/kg", "powder_price": "€/kg", "mrr": "cm³/min", "finish_factor": "×", "tool_cost_h": "€/h", "scrap_value": "€/kg", "am_rate": "cm³/h", "am_layer_um": "µm"},
+      "heat_treatments": {"price_batch": "€", "per_kg": "€/kg", "max_kg": "kg", "min": "€", "lead_days": "d"},
+      "surface_treatments": {"per_dm2": "€/dm²", "per_part": "€", "min": "€", "lead_days": "d"},
+      "ndt": {"per_view": "€", "views": "nb", "per_part": "€", "lot_fee": "€", "min": "€"}
+    }
+  },
+  "countries": {
+    "FR": {"name": "France", "labor_factor": 1.00, "c": "B", "src": "Eurostat 2025: EU avg 34.9 €/h; FR manufacturing ≈ 45 €/h (estimate, check lc_lci_lev)"},
+    "DE": {"name": "Germany", "labor_factor": 1.00, "c": "B", "src": "Eurostat 2025, ≈ FR level"},
+    "BE": {"name": "Belgium", "labor_factor": 1.05, "c": "C", "src": "Eurostat 2025, estimate"},
+    "NL": {"name": "Netherlands", "labor_factor": 1.00, "c": "C", "src": "Eurostat 2025, estimate"},
+    "IT": {"name": "Italy", "labor_factor": 0.72, "c": "C", "src": "Eurostat 2025, estimate"},
+    "ES": {"name": "Spain", "labor_factor": 0.60, "c": "C", "src": "Eurostat 2025, estimate"},
+    "PT": {"name": "Portugal", "labor_factor": 0.42, "c": "C", "src": "Eurostat 2025, estimate"},
+    "CZ": {"name": "Czechia", "labor_factor": 0.42, "c": "C", "src": "Eurostat 2025, estimate"},
+    "PL": {"name": "Poland", "labor_factor": 0.38, "c": "C", "src": "Eurostat 2025, estimate"},
+    "RO": {"name": "Romania", "labor_factor": 0.30, "c": "C", "src": "Eurostat 2025, estimate"}
+  },
+  "labor": {
+    "operator":   {"name": "CNC / AM operator",          "rate": 46, "c": "B", "src": "FR loaded employer cost per hour worked, manufacturing (Eurostat-based estimate)"},
+    "programmer": {"name": "CAM / build-prep engineer",  "rate": 58, "c": "B", "src": "Technician/engineer loaded cost"},
+    "finisher":   {"name": "Finishing / deburring",      "rate": 42, "c": "B", "src": "Semi-skilled loaded cost"},
+    "assembler":  {"name": "Fitter / assembler",         "rate": 44, "c": "B", "src": "Skilled fitter loaded cost"},
+    "welder":     {"name": "Certified welder",           "rate": 50, "c": "B", "src": "Qualified welder (ISO 9606) loaded cost"},
+    "inspector":  {"name": "Quality inspector",          "rate": 50, "c": "B", "src": "Metrology technician loaded cost"}
+  },
+  "machines": {
+    "mill3": {"name": "3-axis machining centre", "machine_rate": 20, "attendance": 0.6, "setup_h": 1.0, "mrr_factor": 1.0, "invest_k": 180, "c": "B", "src": "TCO: 180 k€ / 7 y / 3 000 h + capital 5 % + 25 m² + 15 kW + maintenance 3 %/y + spindle rebuild"},
+    "mill5": {"name": "5-axis machining centre", "machine_rate": 30, "attendance": 0.7, "setup_h": 1.5, "mrr_factor": 1.1, "invest_k": 400, "c": "B", "src": "TCO: 400 k€ / 7 y / 3 000 h → 19 + capital 3 + space 1.5 + energy 2.7 + maintenance 4 ≈ 30 €/h"},
+    "lathe": {"name": "CNC lathe", "machine_rate": 16, "attendance": 0.6, "setup_h": 0.75, "mrr_factor": 1.6, "invest_k": 150, "c": "B", "src": "TCO: 150 k€ / 7 y / 3 000 h + running costs"},
+    "lpbf":  {"name": "LPBF single laser 250×250×300", "machine_rate": 45, "attendance": 0.05, "setup_h": 2.0, "rate_factor": 1.0, "plate_x": 250, "plate_y": 250, "plate_z": 300, "invest_k": 650, "c": "B", "src": "650 k€ / 7 y / 5 500 h + service contract 45 k€/y + laser, filters, recoater blades, licences"},
+    "lpbf4": {"name": "LPBF quad laser 400×400×400", "machine_rate": 120, "attendance": 0.05, "setup_h": 3.0, "rate_factor": 3.4, "plate_x": 400, "plate_y": 400, "plate_z": 400, "invest_k": 1800, "c": "C", "src": "1.8 M€ / 7 y / 5 500 h + service; 4 lasers ≈ 3.4× single-laser rate (overlap losses)"},
+    "wedm":  {"name": "Wire EDM", "machine_rate": 12, "attendance": 0.25, "setup_h": 0.5, "invest_k": 120, "c": "B", "src": "TCO incl. wire & resin"},
+    "cmm":   {"name": "CMM (coordinate measuring machine)", "machine_rate": 12, "attendance": 1.0, "setup_h": 0.5, "invest_k": 150, "c": "B", "src": "TCO, temperature-controlled room"}
+  },
+  "materials": {
+    "316L":     {"name": "Stainless 1.4404 (316L)", "density": 7.98, "bar_price": 7.5, "powder_price": 55, "mrr": 12, "finish_factor": 1.8, "tool_cost_h": 5, "scrap_value": 1.0, "am_rate": 10, "am_layer_um": 40, "am_stress_relief": "stress_relief_air", "magnetic": false, "c": "B", "src": "Bar: FR stockists 2026 incl. alloy surcharge 6–9 €/kg; powder 40–70 €/kg; AM rate = OEM 40 µm set derated 40 %"},
+    "Ti6Al4V":  {"name": "Titanium Ti-6Al-4V (gr.5 / gr.23)", "density": 4.43, "bar_price": 38, "powder_price": 260, "mrr": 5, "finish_factor": 2.5, "tool_cost_h": 12, "scrap_value": 3.0, "am_rate": 9, "am_layer_um": 30, "am_stress_relief": "stress_relief_vac", "magnetic": false, "c": "B", "src": "Bar 30–45 €/kg; gr.23 powder 200–350 €/kg; AM 30 µm derated"},
+    "AlSi10Mg": {"name": "Aluminium AlSi10Mg", "density": 2.67, "bar_price": 6, "powder_price": 55, "mrr": 55, "finish_factor": 1.0, "tool_cost_h": 2, "scrap_value": 1.0, "am_rate": 20, "am_layer_um": 30, "am_stress_relief": "stress_relief_air", "magnetic": false, "c": "B", "src": "Powder 40–70 €/kg"},
+    "Al6082":   {"name": "Aluminium 6082-T6", "density": 2.70, "bar_price": 5.5, "powder_price": 0, "mrr": 60, "finish_factor": 1.0, "tool_cost_h": 2, "scrap_value": 1.3, "magnetic": false, "c": "B", "src": "Plate/bar 4–7 €/kg"},
+    "17-4PH":   {"name": "Stainless 17-4PH (1.4542)", "density": 7.78, "bar_price": 9, "powder_price": 60, "mrr": 10, "finish_factor": 2.0, "tool_cost_h": 6, "scrap_value": 1.0, "am_rate": 10, "am_layer_um": 40, "am_stress_relief": "stress_relief_air", "magnetic": true, "c": "B", "src": "Bar 7–11 €/kg"},
+    "IN718":    {"name": "Nickel alloy Inconel 718", "density": 8.19, "bar_price": 50, "powder_price": 110, "mrr": 3, "finish_factor": 3.5, "tool_cost_h": 18, "scrap_value": 6, "am_rate": 8, "am_layer_um": 40, "am_stress_relief": "stress_relief_vac", "magnetic": false, "c": "B", "src": "Bar 40–60 €/kg; powder 80–140 €/kg"},
+    "S355":     {"name": "Structural steel S355", "density": 7.85, "bar_price": 1.8, "powder_price": 0, "mrr": 25, "finish_factor": 1.3, "tool_cost_h": 3, "scrap_value": 0.25, "magnetic": true, "c": "B", "src": "Plate 1.2–2.2 €/kg"}
+  },
+  "machining": {
+    "stock_allowance_mm": {"v": 3, "u": "mm / side", "c": "B", "src": "Saw-cut bar or plate, clean-up of all faces"},
+    "chip_recovery": {"v": 0.8, "u": "ratio", "c": "B", "src": "Share of chips sold sorted to the recycler"},
+    "finish_rate": {"v": 0.02, "u": "min/cm² (Al basis)", "c": "C", "src": "Finishing ≈ 50 cm²/min in aluminium; × material finish factor. Calibrate on real jobs."},
+    "load_unload_min": {"v": 2, "u": "min / setup / part", "c": "B", "src": "Clamping, probing, unloading"},
+    "complexity_factor": {"v": [1, 1.15, 1.35, 1.7, 2.2], "u": "× (complexity 1→5)", "c": "C", "src": "Tool changes, small features, non-cutting moves"},
+    "tolerance_factor": {"v": {"standard": 1, "fine": 1.15, "tight": 1.45}, "u": "× (ISO 2768-m / ±0.05 / ±0.01)", "c": "B", "src": "Extra finishing passes, in-process measurement"},
+    "roughness_factor": {"v": {"12.5": 0.95, "6.3": 1, "3.2": 1, "1.6": 1.1, "0.8": 1.3, "0.4": 1.7}, "u": "× by Ra (µm)", "c": "B", "src": "Lower feed per tooth, extra passes"},
+    "programming_h": {"v": [0.5, 1, 2.5, 5, 10], "u": "h per order (complexity 1→5)", "c": "C", "src": "CAM programming + simulation"},
+    "deburr_min": {"v": [1, 2, 4, 7, 12], "u": "min / part (complexity 1→5)", "c": "C", "src": "Manual deburring and cleaning"},
+    "scrap_rate": {"v": {"standard": 0.01, "fine": 0.02, "tight": 0.04}, "u": "ratio", "c": "B", "src": "Typical job-shop first-pass yield"}
+  },
+  "am_lpbf": {
+    "part_spacing_mm": {"v": 5, "u": "mm", "c": "B", "src": "Minimum gap between parts on the plate"},
+    "nesting_eff": {"v": 0.6, "u": "ratio of plate area", "c": "B", "src": "Usable area after gas-flow and recoater constraints"},
+    "support_ratio": {"v": [0.05, 0.1, 0.15, 0.25, 0.35], "u": "× part volume (complexity 1→5)", "c": "C", "src": "Support volume vs part volume; depends on orientation"},
+    "support_height_mm": {"v": 5, "u": "mm", "c": "B", "src": "Lift-off from plate for wire EDM cut"},
+    "recoat_s": {"v": 9, "u": "s / layer", "c": "B", "src": "Recoater cycle 7–12 s (OEM)"},
+    "cooldown_h": {"v": 3, "u": "h / build", "c": "B", "src": "Cool-down + unpacking, machine occupied"},
+    "fail_rate": {"v": 0.05, "u": "ratio of builds", "c": "B", "src": "Industrial range 2–10 %"},
+    "powder_loss": {"v": 0.08, "u": "ratio", "c": "C", "src": "Non-recyclable powder: oxidised, spatter, sieve rejects"},
+    "spill_kg": {"v": 0.5, "u": "kg / build", "c": "C", "src": "Overflow, filter and handling losses per build"},
+    "argon_eur_h": {"v": 3, "u": "€/h", "c": "C", "src": "Argon flow during build"},
+    "inerting_eur": {"v": 25, "u": "€ / build", "c": "C", "src": "Initial chamber purge"},
+    "plate_eur": {"v": 60, "u": "€ / build", "c": "C", "src": "Build plate resurfacing"},
+    "plate_mass_kg": {"v": 12, "u": "kg", "c": "B", "src": "Plate mass in the stress-relief furnace"},
+    "build_file_h": {"v": 0.5, "u": "h / build", "c": "B", "src": "Nesting and machine file per build"},
+    "design_prep_h": {"v": [1, 1.5, 2.5, 4, 6], "u": "h per order (complexity 1→5)", "c": "C", "src": "Orientation, supports, simulation for a new part"},
+    "wedm_h_build": {"v": 1.5, "u": "h / build", "c": "B", "src": "Wire EDM plate cut-off"},
+    "depowder_min_part": {"v": 8, "u": "min / part", "c": "C", "src": "Depowdering, internal channels excluded"},
+    "depowder_min_build": {"v": 30, "u": "min / build", "c": "B", "src": "Plate depowdering station"},
+    "support_min": {"v": [5, 10, 20, 35, 60], "u": "min / part (complexity 1→5)", "c": "C", "src": "Manual support removal"},
+    "blast_min": {"v": 6, "u": "min / part", "c": "B", "src": "Bead blasting"},
+    "finish_share": {"v": 0.2, "u": "share of surface", "c": "C", "src": "Functional faces machined after AM"},
+    "finish_prog_h": {"v": 2, "u": "h per order", "c": "C", "src": "Programming + soft-jaw fixture for AM part"},
+    "scrap_rate": {"v": 0.03, "u": "ratio", "c": "B", "src": "Post-build rejections (porosity, distortion)"}
+  },
+  "heat_treatments": {
+    "stress_relief_air": {"name": "Stress relief (air furnace)", "mode": "batch", "price_batch": 220, "per_kg": 0.8, "max_kg": 300, "min": 220, "lead_days": 5, "c": "C", "src": "FR heat-treat subcontractor, batch minimum"},
+    "stress_relief_vac": {"name": "Stress relief (vacuum furnace)", "mode": "batch", "price_batch": 480, "per_kg": 1.5, "max_kg": 200, "min": 480, "lead_days": 7, "c": "C", "src": "Vacuum furnace cycle for Ti / Ni"},
+    "hip": {"name": "HIP (hot isostatic pressing)", "mode": "per_kg", "per_kg": 55, "min": 1100, "lead_days": 21, "c": "C", "src": "Shared HIP cycle, subcontracted"},
+    "quench_temper": {"name": "Quench + temper", "mode": "per_kg", "per_kg": 3.5, "min": 180, "lead_days": 5, "c": "C", "src": "Steel heat treatment"},
+    "aging": {"name": "Precipitation hardening (ageing)", "mode": "per_kg", "per_kg": 4.5, "min": 220, "lead_days": 5, "c": "C", "src": "17-4PH H900/H1025"},
+    "solution_age": {"name": "Solution + ageing (Ni alloys)", "mode": "per_kg", "per_kg": 7, "min": 380, "lead_days": 10, "c": "C", "src": "IN718 AMS 5662 type"}
+  },
+  "surface_treatments": {
+    "passivation": {"name": "Passivation (stainless)", "mode": "per_dm2", "per_dm2": 0.9, "min": 120, "lead_days": 5, "c": "C", "src": "ASTM A967 type"},
+    "anodizing": {"name": "Anodising (Al, sulphuric)", "mode": "per_dm2", "per_dm2": 1.6, "min": 150, "lead_days": 7, "c": "C", "src": "Clear or black"},
+    "hard_anodizing": {"name": "Hard anodising (Al)", "mode": "per_dm2", "per_dm2": 3.2, "min": 220, "lead_days": 10, "c": "C", "src": ""},
+    "electroless_ni": {"name": "Electroless nickel", "mode": "per_dm2", "per_dm2": 4.0, "min": 220, "lead_days": 10, "c": "C", "src": ""},
+    "painting": {"name": "Paint / powder coating", "mode": "per_dm2", "per_dm2": 2.8, "min": 180, "lead_days": 7, "c": "C", "src": ""},
+    "bead_blast": {"name": "Bead blasting (subcontract)", "mode": "per_part", "per_part": 4, "min": 60, "lead_days": 3, "c": "C", "src": ""}
+  },
+  "inspection": {
+    "features_by_complexity": {"v": [8, 15, 30, 60, 120], "u": "features (complexity 1→5)", "c": "C", "src": "Number of controlled dimensions"},
+    "min_per_feature": {"v": 0.6, "u": "min / feature", "c": "B", "src": "CNC CMM measuring time"},
+    "load_min": {"v": 3, "u": "min / part", "c": "B", "src": "Clamping and alignment"},
+    "setup_h": {"v": 0.5, "u": "h / lot", "c": "B", "src": "Fixture and qualification"},
+    "prog_h": {"v": 1.5, "u": "h per order", "c": "B", "src": "CMM programme from CAD"},
+    "full_check_upto": {"v": 10, "u": "parts", "c": "C", "src": "100 % inspection up to this lot size"},
+    "sampling_rate": {"v": 0.2, "u": "ratio", "c": "C", "src": "Sampling above that lot size"},
+    "fai_h": {"v": 4, "u": "h per order", "c": "B", "src": "First article report (AS9102-style)"}
+  },
+  "ndt": {
+    "xray": {"name": "Radiography (RX)", "per_view": 30, "views": 2, "per_part": 0, "lot_fee": 150, "min": 250, "c": "C", "src": "Subcontract NDT lab, digital RT"},
+    "ct": {"name": "CT scan", "per_view": 0, "views": 1, "per_part": 280, "lot_fee": 200, "min": 450, "c": "C", "src": "Industrial CT, porosity analysis"},
+    "penetrant": {"name": "Dye penetrant (PT)", "per_view": 0, "views": 1, "per_part": 18, "lot_fee": 60, "min": 150, "c": "C", "src": ""},
+    "mpi": {"name": "Magnetic particle (MT)", "per_view": 0, "views": 1, "per_part": 15, "lot_fee": 60, "min": 150, "ferro_only": true, "c": "C", "src": "Ferromagnetic materials only"},
+    "ut": {"name": "Ultrasonic (UT)", "per_view": 0, "views": 1, "per_part": 40, "lot_fee": 80, "min": 200, "c": "C", "src": ""}
+  },
+  "assembly": {
+    "kitting_min_per_line": {"v": 1.0, "u": "min / BOM line", "c": "B", "src": "Picking and kitting"},
+    "weld_min_per_100mm": {"v": {"tig": 8, "mig": 3, "laser": 1.2}, "u": "min / 100 mm", "c": "B", "src": "Arc time / duty cycle, manual TIG on stainless"},
+    "weld_prep_min_joint": {"v": 6, "u": "min / joint", "c": "B", "src": "Fit-up, tacking, cleaning"},
+    "weld_fixture_eur": {"v": 900, "u": "€ per order", "c": "C", "src": "Simple weld fixture (one-off)"},
+    "screw_min": {"v": 0.7, "u": "min / fastener", "c": "B", "src": "MTM-type standard"},
+    "torque_min": {"v": 0.4, "u": "min / fastener", "c": "B", "src": "Controlled torque + marking"},
+    "bond_setup_min": {"v": 10, "u": "min / assembly", "c": "C", "src": "Surface prep, mixing"},
+    "bond_min_per_cm2": {"v": 0.05, "u": "min / cm²", "c": "C", "src": "Adhesive application"},
+    "final_inspection_min": {"v": 10, "u": "min / assembly", "c": "B", "src": "Visual + functional check"},
+    "scrap_rate": {"v": 0.01, "u": "ratio", "c": "B", "src": "Assembly yield loss"},
+    "purchased_markup": {"v": 0.08, "u": "ratio", "c": "B", "src": "Purchasing and stock handling on bought parts"}
+  },
+  "logistics": {
+    "pack_eur_part": {"v": 1.5, "u": "€ / unit", "c": "C", "src": "Box, foam, labels"},
+    "pack_eur_kg": {"v": 0.8, "u": "€ / kg", "c": "C", "src": ""},
+    "transport_eur_kg": {"v": 1.1, "u": "€ / kg", "c": "C", "src": "Road freight, France"},
+    "transport_min": {"v": 65, "u": "€ / shipment", "c": "C", "src": "Minimum charge"}
+  },
+  "certification": {
+    "material_cert_eur": {"v": 35, "u": "€ per material per order", "c": "B", "src": "EN 10204 3.1 certificate"},
+    "quality_dossier_h": {"v": 3, "u": "h per order", "c": "B", "src": "Quality file / CoC compilation"}
+  },
+  "pricing": {
+    "overhead_conversion": {"v": 0.25, "u": "× (machine + labour)", "c": "C", "src": "Plant and admin overheads not in hourly rates"},
+    "overhead_material": {"v": 0.05, "u": "× (material + purchased + subcontract)", "c": "C", "src": "Purchasing, receiving, stock"},
+    "contingency": {"v": 0.08, "u": "× cost", "c": "C", "src": "Risk allowance"},
+    "margin": {"v": 0.12, "u": "× (cost + contingency)", "c": "C", "src": "Target markup"}
+  }
+}
+</script>
+
+<script id="engine">
+/* ===== Costing engine: pure functions, no DOM. Testable with node (tests/engine.test.js). ===== */
+const Engine = (() => {
+  const CATS = ['material', 'purchased', 'machine', 'labor', 'tooling', 'subcontract', 'inspection', 'logistics'];
+  const RANK = { A: 3, B: 2, C: 1 };
+  const worst = (...cs) => { let w = 'A'; for (const c of cs) if (c && RANK[c] < RANK[w]) w = c; return w; };
+  const v = p => (p !== null && typeof p === 'object' && !Array.isArray(p) && 'v' in p) ? p.v : p;
+  const pc = p => (p && typeof p === 'object' && p.c) ? p.c : 'B';
+  const n = (x, d = 2) => { const k = 10 ** d; return String(Math.round(Number(x) * k) / k); };
+  const pick = (arr, i) => arr[Math.max(0, Math.min(arr.length - 1, i))];
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const num = (x, d) => (x === '' || x == null || isNaN(+x)) ? d : +x;
+
+  function labor(ctx, key) {
+    const L = ctx.rules.labor[key];
+    const C = ctx.rules.countries[ctx.proj.country] || { labor_factor: 1, c: 'C' };
+    return { rate: L.rate * C.labor_factor, c: worst(L.c, C.c), name: L.name };
+  }
+
+  function treatCost(T, lotMass, lotArea, Qn) {
+    let cost = 0, f = '';
+    if (T.mode === 'batch') {
+      const b = T.max_kg ? Math.max(1, Math.ceil(lotMass / T.max_kg)) : 1;
+      const raw = b * T.price_batch + (T.per_kg || 0) * lotMass;
+      cost = Math.max(T.min || 0, raw);
+      f = `max(${T.min} €, ${b} batch × ${T.price_batch} € + ${n(lotMass, 1)} kg × ${T.per_kg} €/kg)`;
+    } else if (T.mode === 'per_kg') {
+      cost = Math.max(T.min || 0, T.per_kg * lotMass); f = `max(${T.min} €, ${n(lotMass, 2)} kg × ${T.per_kg} €/kg)`;
+    } else if (T.mode === 'per_dm2') {
+      cost = Math.max(T.min || 0, T.per_dm2 * lotArea); f = `max(${T.min} €, ${n(lotArea, 1)} dm² × ${T.per_dm2} €/dm²)`;
+    } else if (T.mode === 'per_part') {
+      cost = Math.max(T.min || 0, T.per_part * Qn); f = `max(${T.min} €, ${n(Qn, 0)} parts × ${T.per_part} €)`;
+    }
+    return { cost, formula: f + ' per lot' };
+  }
+
+  /* ---------- Module: machining (milling / turning) ---------- */
+  function machining(node, ctx) {
+    const R = ctx.rules, M = R.machining, mat = R.materials[node.material], g = node.geom;
+    const ops = [], alerts = [];
+    const turning = node.process === 'turning';
+    const setups = Math.max(1, num(node.setups, 2));
+    const cx = clamp(num(node.complexity, 2), 1, 5);
+    const auto = turning ? 'lathe' : (setups >= 3 || cx >= 4 ? 'mill5' : 'mill3');
+    const mach = node.machine && R.machines[node.machine] && !String(node.machine).startsWith('lpbf') ? node.machine : auto;
+    const MM = R.machines[mach];
+    const a = v(M.stock_allowance_mm);
+    let Vs, stock;
+    if (turning) { const d = Math.max(g.x, g.y) + 2 * a, L = g.z + 2 * a; Vs = Math.PI / 4 * d * d * L / 1000; stock = `bar Ø${n(d, 0)} × ${n(L, 0)} mm`; }
+    else { const X = g.x + 2 * a, Y = g.y + 2 * a, Z = g.z + 2 * a; Vs = X * Y * Z / 1000; stock = `block ${n(X, 0)}×${n(Y, 0)}×${n(Z, 0)} mm`; }
+    const Vr = Math.max(0, Vs - g.volume);
+    const mS = Vs * mat.density / 1000, mC = Vr * mat.density / 1000, btf = Vs / g.volume, rec = v(M.chip_recovery);
+    ops.push({ key: 'stock', label: 'Raw stock', c: worst(mat.c, pc(M.stock_allowance_mm)), calc: `${stock}, ${n(mS, 3)} kg, buy-to-fly ${n(btf, 1)}`, extras: [
+      { cat: 'material', label: `Raw stock ${node.material} (${stock})`, unit: mS * mat.bar_price, formula: `${n(Vs, 1)} cm³ × ${mat.density} g/cm³ = ${n(mS, 3)} kg × ${mat.bar_price} €/kg`, c: mat.c },
+      { cat: 'material', label: 'Chip credit', unit: -mC * mat.scrap_value * rec, formula: `− ${n(mC, 3)} kg chips × ${mat.scrap_value} €/kg × ${rec}`, c: 'B' }] });
+    const mrr = mat.mrr * (MM.mrr_factor || 1);
+    const tr = Vr / mrr, tf = g.surface * v(M.finish_rate) * mat.finish_factor;
+    const cf = pick(v(M.complexity_factor), cx - 1), tol = v(M.tolerance_factor)[node.tol] ?? 1, rf = v(M.roughness_factor)[String(node.ra)] ?? 1;
+    const tcut = (tr + tf) * cf * tol * rf, tload = setups * v(M.load_unload_min);
+    ops.push({ key: 'cut', label: turning ? 'Turning' : 'Milling', machine: mach, labor: 'operator', unit_min: tcut + tload, setup_h: setups * MM.setup_h, prog_h: pick(v(M.programming_h), cx - 1),
+      c: worst(mat.c, pc(M.finish_rate), pc(M.complexity_factor)),
+      calc: `rough ${n(Vr, 1)} cm³ ÷ ${n(mrr, 1)} cm³/min = ${n(tr, 1)} min; finish ${n(g.surface, 0)} cm² × ${v(M.finish_rate)} × ${mat.finish_factor} = ${n(tf, 1)} min; × cx ${cf} × tol ${tol} × Ra ${rf}; + ${setups} setup(s) × ${v(M.load_unload_min)} min load`,
+      extras: [{ cat: 'tooling', label: 'Cutting tool wear', unit: tcut / 60 * mat.tool_cost_h, formula: `${n(tcut, 1)} min ÷ 60 × ${mat.tool_cost_h} €/h`, c: 'C' }] });
+    const db = pick(v(M.deburr_min), cx - 1);
+    ops.push({ key: 'deburr', label: 'Deburr & clean', labor: 'finisher', unit_min: db, c: pc(M.deburr_min), calc: `complexity ${cx} → ${db} min` });
+    if (btf > 8) alerts.push({ lvl: 'info', key: 'btf', msg: `${node.name}: buy-to-fly ${n(btf, 1)} — compare with additive manufacturing (Compare tab).` });
+    return { ops, scrap: v(M.scrap_rate)[node.tol] ?? 0.02, info: { machine: mach, stock, btf, stockKg: mS }, alerts };
+  }
+
+  /* ---------- Module: LPBF additive manufacturing ---------- */
+  function lpbf(node, ctx) {
+    const R = ctx.rules, A = R.am_lpbf, mat = R.materials[node.material], g = node.geom, Qn = ctx.Qn;
+    const mkey = node.machine && R.machines[node.machine] && String(node.machine).startsWith('lpbf') ? node.machine : 'lpbf';
+    const M = R.machines[mkey];
+    const ops = [], alerts = [];
+    if (!mat.powder_price || !mat.am_rate) { alerts.push({ lvl: 'error', msg: `${node.name}: no LPBF powder data for ${node.material}.` }); return { ops, scrap: 0, info: {}, alerts }; }
+    const cx = clamp(num(node.complexity, 3), 1, 5);
+    const sr = pick(v(A.support_ratio), cx - 1), Vsup = g.volume * sr, s = v(A.part_spacing_mm);
+    const lo = Math.min(g.x, g.y), hi = Math.max(g.x, g.y);
+    if (hi > Math.max(M.plate_x, M.plate_y) || lo > Math.min(M.plate_x, M.plate_y) || g.z > M.plate_z) alerts.push({ lvl: 'error', msg: `${node.name}: part does not fit the build volume of ${M.name}.` });
+    const perPlate = Math.max(1, Math.floor(M.plate_x * M.plate_y * v(A.nesting_eff) / ((g.x + s) * (g.y + s))));
+    const builds = Math.max(1, Math.ceil(Qn / perPlate)), nb = Qn / builds;
+    const rate = mat.am_rate * (M.rate_factor || 1);
+    const layers = (g.z + v(A.support_height_mm)) / (mat.am_layer_um / 1000);
+    const tMelt = (g.volume + Vsup) / rate, tRecoat = layers * v(A.recoat_s) / 3600, tBuild = nb * tMelt + tRecoat;
+    const fail = v(A.fail_rate), kf = 1 / (1 - fail);
+    const machMin = (tBuild + v(A.cooldown_h)) / nb * 60 * kf;
+    const mPart = (g.volume + Vsup) * mat.density / 1000;
+    const op = labor(ctx, 'operator');
+    const dp = pick(v(A.design_prep_h), cx - 1);
+    ops.push({ key: 'prep', label: 'Build preparation', labor: 'programmer', unit_min: v(A.build_file_h) * 60 / nb, prog_h: dp, c: pc(A.design_prep_h),
+      calc: `orientation, supports, slicing ${dp} h one-off + ${v(A.build_file_h)} h per build ÷ ${n(nb, 1)} parts/build` });
+    ops.push({ key: 'build', label: 'LPBF build', machine: mkey, labor: 'operator', unit_min: machMin, c: worst(mat.c, pc(A.nesting_eff), M.c),
+      calc: `${builds} build(s) × ${n(nb, 1)} part(s) (max ${perPlate}/plate); melt (${n(g.volume, 1)} + ${n(Vsup, 1)} supports) cm³ ÷ ${n(rate, 1)} cm³/h = ${n(tMelt, 2)} h/part; recoat ${n(layers, 0)} layers × ${v(A.recoat_s)} s = ${n(tRecoat, 2)} h/build; + ${v(A.cooldown_h)} h cool-down; ÷ (1 − ${fail} build failure)`,
+      extras: [
+        { cat: 'machine', label: 'Build setup & inerting · machine', unit: M.setup_h * M.machine_rate / nb * kf, formula: `${M.setup_h} h × ${M.machine_rate} €/h ÷ ${n(nb, 1)} parts/build`, c: M.c },
+        { cat: 'labor', label: 'Build setup & powder handling · operator', unit: M.setup_h * op.rate / nb * kf, formula: `${M.setup_h} h × ${n(op.rate)} €/h ÷ ${n(nb, 1)} parts/build`, c: op.c },
+        { cat: 'material', label: 'Argon & purge', unit: (tBuild * v(A.argon_eur_h) + v(A.inerting_eur)) / nb * kf, formula: `(${n(tBuild, 1)} h × ${v(A.argon_eur_h)} €/h + ${v(A.inerting_eur)} €) ÷ ${n(nb, 1)}`, c: pc(A.argon_eur_h) },
+        { cat: 'tooling', label: 'Build plate resurfacing', unit: v(A.plate_eur) / nb, formula: `${v(A.plate_eur)} € per build ÷ ${n(nb, 1)}`, c: pc(A.plate_eur) }] });
+    ops.push({ key: 'powder', label: 'Powder', c: mat.c, calc: `part + supports ${n(mPart, 3)} kg`, extras: [
+      { cat: 'material', label: `Powder ${node.material}`, unit: mPart * (1 + v(A.powder_loss)) * mat.powder_price * kf, formula: `${n(mPart, 3)} kg × (1 + ${v(A.powder_loss)} non-recyclable) × ${mat.powder_price} €/kg ÷ (1 − ${fail})`, c: worst(mat.c, pc(A.powder_loss)) },
+      { cat: 'material', label: 'Powder losses per build', unit: v(A.spill_kg) * mat.powder_price / nb, formula: `${v(A.spill_kg)} kg × ${mat.powder_price} €/kg ÷ ${n(nb, 1)}`, c: pc(A.spill_kg) }] });
+    const HT = R.heat_treatments[mat.am_stress_relief || 'stress_relief_air'];
+    if (HT) {
+      const tc = treatCost(HT, mPart * nb + v(A.plate_mass_kg), 0, nb);
+      ops.push({ key: 'sr', label: 'Stress relief on plate', c: HT.c, calc: `one furnace batch per build (${HT.name})`, extras: [{ cat: 'subcontract', label: HT.name, unit: tc.cost / nb, formula: `${tc.formula} ÷ ${n(nb, 1)} parts/build`, c: HT.c }] });
+    }
+    ops.push({ key: 'cutoff', label: 'Plate cut-off (wire EDM)', machine: 'wedm', labor: 'operator', unit_min: v(A.wedm_h_build) * 60 / nb, c: pc(A.wedm_h_build), calc: `${v(A.wedm_h_build)} h per build ÷ ${n(nb, 1)} parts` });
+    ops.push({ key: 'depowder', label: 'Depowdering', labor: 'finisher', unit_min: v(A.depowder_min_part) + v(A.depowder_min_build) / nb, c: pc(A.depowder_min_part), calc: `${v(A.depowder_min_part)} min/part + ${v(A.depowder_min_build)} min/build ÷ ${n(nb, 1)}` });
+    const sm = pick(v(A.support_min), cx - 1);
+    ops.push({ key: 'supports', label: 'Support removal', labor: 'finisher', unit_min: sm, c: pc(A.support_min), calc: `complexity ${cx} → ${sm} min` });
+    ops.push({ key: 'blast', label: 'Bead blasting', labor: 'finisher', unit_min: v(A.blast_min), c: pc(A.blast_min), calc: `${v(A.blast_min)} min/part` });
+    const needFinish = node.tol !== 'standard' || +node.ra <= 3.2;
+    if (needFinish) {
+      const Mm = R.machining;
+      const t = g.surface * v(A.finish_share) * v(Mm.finish_rate) * mat.finish_factor * (v(Mm.tolerance_factor)[node.tol] || 1) * (v(Mm.roughness_factor)[String(node.ra)] || 1) + 2 * v(Mm.load_unload_min);
+      ops.push({ key: 'finish', label: 'Finish machining (functional faces)', machine: 'mill5', labor: 'operator', unit_min: t, setup_h: R.machines.mill5.setup_h, prog_h: v(A.finish_prog_h), c: pc(A.finish_share),
+        calc: `${n(g.surface, 0)} cm² × ${v(A.finish_share)} share × ${v(Mm.finish_rate)} × ${mat.finish_factor} × tol/Ra + 2 clampings` });
+    }
+    if (node.tol === 'tight') alerts.push({ lvl: 'warn', msg: `${node.name}: ±0.01 tolerances on an AM part — check the finishing allowance and the datum strategy.` });
+    return { ops, scrap: v(A.scrap_rate), info: { machine: mkey, perPlate, builds, nb, tBuild, Vsup, mPart }, alerts };
+  }
+
+  /* ---------- Module: assembly operations ---------- */
+  function assemblyOps(node, ctx) {
+    const A = ctx.rules.assembly, a = node.assy || {}, ops = [];
+    const lines = (node.children || []).length;
+    if (lines) ops.push({ key: 'kit', label: 'Kitting', labor: 'assembler', unit_min: lines * v(A.kitting_min_per_line), c: pc(A.kitting_min_per_line), calc: `${lines} BOM lines × ${v(A.kitting_min_per_line)} min` });
+    const wmm = num(a.weld_mm, 0);
+    if (wmm > 0) {
+      const proc = a.weld_process || 'tig', rate = v(A.weld_min_per_100mm)[proc] ?? 8, j = Math.max(1, num(a.weld_joints, 1));
+      const fx = a.fixture_eur === '' || a.fixture_eur == null ? v(A.weld_fixture_eur) : +a.fixture_eur;
+      ops.push({ key: 'weld', label: `Welding (${proc.toUpperCase()})`, labor: 'welder', unit_min: wmm / 100 * rate + j * v(A.weld_prep_min_joint), c: pc(A.weld_min_per_100mm),
+        calc: `${wmm} mm ÷ 100 × ${rate} min + ${j} joint(s) × ${v(A.weld_prep_min_joint)} min`,
+        extras: fx > 0 ? [{ cat: 'tooling', label: 'Weld fixture', lot: fx, formula: `${fx} € one-off per order`, c: (a.fixture_eur === '' || a.fixture_eur == null) ? pc(A.weld_fixture_eur) : 'A' }] : [] });
+    } else if (num(a.fixture_eur, 0) > 0) {
+      ops.push({ key: 'fixture', label: 'Assembly fixture', c: 'A', extras: [{ cat: 'tooling', label: 'Assembly fixture', lot: +a.fixture_eur, formula: `${a.fixture_eur} € one-off per order`, c: 'A' }] });
+    }
+    const nf = num(a.fasteners, 0);
+    if (nf > 0) { const per = v(A.screw_min) + (a.torque ? v(A.torque_min) : 0); ops.push({ key: 'screw', label: 'Screwing', labor: 'assembler', unit_min: nf * per, c: pc(A.screw_min), calc: `${nf} fasteners × ${n(per, 2)} min${a.torque ? ' (incl. torque check)' : ''}` }); }
+    const bc = num(a.bond_cm2, 0);
+    if (bc > 0) ops.push({ key: 'bond', label: 'Bonding', labor: 'assembler', unit_min: v(A.bond_setup_min) + bc * v(A.bond_min_per_cm2), c: pc(A.bond_min_per_cm2), calc: `${v(A.bond_setup_min)} min + ${bc} cm² × ${v(A.bond_min_per_cm2)} min` });
+    const fit = num(a.fit_min, 0);
+    if (fit > 0) ops.push({ key: 'fit', label: 'Fitting & adjustment', labor: 'assembler', unit_min: fit, c: 'A', calc: `${fit} min (user)` });
+    ops.push({ key: 'final', label: 'Final inspection', labor: 'inspector', cat: 'inspection', unit_min: v(A.final_inspection_min), c: pc(A.final_inspection_min), calc: `${v(A.final_inspection_min)} min / assembly` });
+    return ops;
+  }
+
+  /* ---------- Module: optional expert operations (treatments, inspection, NDT) ---------- */
+  function optionOps(node, ctx, massU, areaU, mat) {
+    const R = ctx.rules, o = node.options || {}, Qn = ctx.Qn, ops = [], alerts = [];
+    if (o.heat && R.heat_treatments[o.heat]) {
+      const H = R.heat_treatments[o.heat], tc = treatCost(H, massU * Qn, areaU * Qn, Qn);
+      ops.push({ key: 'heat', label: H.name, c: H.c, calc: `lot ${n(massU * Qn, 2)} kg, lead time ${H.lead_days} d`, extras: [{ cat: 'subcontract', label: H.name, lot: tc.cost, formula: tc.formula, c: H.c }] });
+    }
+    if (o.surface && R.surface_treatments[o.surface]) {
+      const S = R.surface_treatments[o.surface], tc = treatCost(S, massU * Qn, areaU * Qn, Qn);
+      ops.push({ key: 'surface', label: S.name, c: S.c, calc: `lot ${n(areaU * Qn, 1)} dm², lead time ${S.lead_days} d`, extras: [{ cat: 'subcontract', label: S.name, lot: tc.cost, formula: tc.formula, c: S.c }] });
+    }
+    const I = R.inspection;
+    if (o.cmm) {
+      const cx = clamp(num(node.complexity, 2), 1, 5);
+      const feats = num(o.cmm_features, pick(v(I.features_by_complexity), cx - 1));
+      const sample = Qn <= v(I.full_check_upto) ? 1 : v(I.sampling_rate);
+      ops.push({ key: 'cmm', label: 'CMM inspection', machine: 'cmm', labor: 'inspector', attendance: 1, cat: 'inspection', unit_min: (feats * v(I.min_per_feature) + v(I.load_min)) * sample, setup_h: v(I.setup_h), prog_h: v(I.prog_h),
+        c: o.cmm_features ? pc(I.min_per_feature) : pc(I.features_by_complexity), calc: `${feats} features × ${v(I.min_per_feature)} min + ${v(I.load_min)} min load, sampling ${sample * 100} %` });
+    }
+    if (o.fai) {
+      const L = labor(ctx, 'inspector');
+      ops.push({ key: 'fai', label: 'First article inspection (FAI)', cat: 'inspection', c: pc(I.fai_h), extras: [{ cat: 'inspection', label: 'FAI report', lot: v(I.fai_h) * L.rate, formula: `${v(I.fai_h)} h × ${n(L.rate)} €/h per order`, c: worst(pc(I.fai_h), L.c) }] });
+    }
+    if (o.ndt && R.ndt[o.ndt]) {
+      const N = R.ndt[o.ndt], views = num(o.ndt_views, N.views || 1);
+      const raw = (N.lot_fee || 0) + (N.per_part || 0) * Qn + (N.per_view || 0) * views * Qn;
+      ops.push({ key: 'ndt', label: N.name, cat: 'inspection', c: N.c, calc: N.per_view ? `${views} views/part` : 'per part', extras: [{ cat: 'inspection', label: N.name, lot: Math.max(N.min || 0, raw),
+        formula: `max(${N.min} €, ${N.lot_fee} € + ${n(Qn, 1)} × (${N.per_part} €${N.per_view ? ` + ${views} × ${N.per_view} €` : ''}))`, c: N.c }] });
+      if (N.ferro_only && mat && !mat.magnetic) alerts.push({ lvl: 'warn', msg: `${node.name}: ${N.name} only works on ferromagnetic materials (${node.material} is not).` });
+    }
+    return { ops, alerts };
+  }
+
+  /* ---------- Generic operation costing (same for every module) ---------- */
+  function costOp(op, ctx) {
+    const ov = (ctx.node.ops || {})[op.key] || {};
+    const out = [];
+    const push = l => out.push({ unit: 0, lot: 0, ...l, cat: op.cat || l.cat, op: op.key, opLabel: op.label, note: op.calc || '' });
+    const set = x => x !== '' && x != null && !isNaN(+x);
+    const unit_min = set(ov.unit_min) ? +ov.unit_min : (op.unit_min || 0);
+    const setup_h = set(ov.setup_h) ? +ov.setup_h : (op.setup_h || 0);
+    const prog_h = set(ov.prog_h) ? +ov.prog_h : (op.prog_h || 0);
+    const row = { key: op.key, label: op.label, machine: op.machine || '', labor: op.labor || '', calc: op.calc || '', c: op.c || 'B',
+      def: { unit_min: op.unit_min || 0, setup_h: op.setup_h || 0, prog_h: op.prog_h || 0 }, unit_min, setup_h, prog_h, ov, enabled: ov.enabled !== false, hasTime: !!(op.machine || op.labor) };
+    if (ov.enabled === false) return { lines: [], row };
+    if (ov.sub_on) {
+      push({ cat: 'subcontract', label: `${op.label} — subcontracted`, unit: num(ov.sub_unit, 0), lot: num(ov.sub_lot, 0), formula: `supplier quote: ${num(ov.sub_unit, 0)} €/unit + ${num(ov.sub_lot, 0)} €/lot`, c: 'A' });
+      return { lines: out, row };
+    }
+    const edited = set(ov.unit_min) || set(ov.setup_h) || set(ov.prog_h);
+    const cT = edited ? 'A' : (op.c || 'B');
+    const M = op.machine ? ctx.rules.machines[op.machine] : null;
+    const L = op.labor ? labor(ctx, op.labor) : null;
+    const att = op.attendance ?? (M ? M.attendance : 1);
+    if (unit_min > 0) {
+      if (M) push({ cat: 'machine', label: `${op.label} · ${M.name}`, unit: unit_min / 60 * M.machine_rate, formula: `${n(unit_min)} min ÷ 60 × ${M.machine_rate} €/h`, c: worst(cT, M.c) });
+      if (L) push({ cat: 'labor', label: `${op.label} · ${L.name}`, unit: unit_min / 60 * L.rate * att, formula: `${n(unit_min)} min ÷ 60 × ${n(L.rate)} €/h${att !== 1 ? ` × ${att} attendance` : ''}`, c: worst(cT, L.c) });
+    }
+    if (setup_h > 0) {
+      if (M) push({ cat: 'machine', label: `${op.label} · setup (machine)`, lot: setup_h * M.machine_rate, formula: `${n(setup_h)} h × ${M.machine_rate} €/h per lot`, c: worst(cT, M.c) });
+      if (L) push({ cat: 'labor', label: `${op.label} · setup (operator)`, lot: setup_h * L.rate, formula: `${n(setup_h)} h × ${n(L.rate)} €/h per lot`, c: worst(cT, L.c) });
+    }
+    if (prog_h > 0) { const P = labor(ctx, 'programmer'); push({ cat: 'labor', label: `${op.label} · programming`, lot: prog_h * P.rate, formula: `${n(prog_h)} h × ${n(P.rate)} €/h per order`, c: worst(cT, P.c) }); }
+    for (const e of op.extras || []) push(e);
+    return { lines: out, row };
+  }
+
+  function estSurface(V) { return 6 * Math.pow(V, 2 / 3) * 1.5; }
+
+  /* ---------- Recursive BOM costing ---------- */
+  function computeNode(node, ctx0, Qn, mult, depth, out) {
+    const R = ctx0.rules, ctx = { ...ctx0, node, Qn };
+    const lines = [], rows = [];
+    let info = {}, ops = [], scrap = 0, massU = 0, areaU = 0, childCost = 0, kScrap = 1;
+    const rec = { id: node.id, ref: node.ref || '', name: node.name, type: node.type, process: node.process, depth, mult, Qn, qty: num(node.qty, 1) };
+    out.nodes.push(rec);
+    if (node.type === 'made') {
+      const g = node.geom || {}, mat = R.materials[node.material];
+      if (!(g.volume > 0 && g.x > 0 && g.y > 0 && g.z > 0)) out.alerts.push({ lvl: 'error', msg: `${node.name}: volume and bounding box are required.` });
+      else if (!mat) out.alerts.push({ lvl: 'error', msg: `${node.name}: unknown material ${node.material}.` });
+      else {
+        if (g.volume * 1000 > g.x * g.y * g.z * 1.001) out.alerts.push({ lvl: 'error', msg: `${node.name}: volume is larger than the bounding box — check the units.` });
+        let S = +g.surface;
+        if (!(S > 0)) { S = estSurface(g.volume); out.alerts.push({ lvl: 'info', msg: `${node.name}: surface area estimated at ${n(S, 0)} cm² (enter it or import a CAD file).` }); }
+        const mod = node.process === 'lpbf' ? lpbf : machining;
+        const r = mod({ ...node, geom: { ...g, surface: S } }, ctx);
+        ops = r.ops; scrap = r.scrap; info = r.info; out.alerts.push(...r.alerts);
+        massU = g.volume * mat.density / 1000; areaU = S / 100;
+        const oo = optionOps(node, ctx, massU, areaU, mat); ops.push(...oo.ops); out.alerts.push(...oo.alerts);
+      }
+    } else if (node.type === 'purchased') {
+      const mk = v(R.assembly.purchased_markup);
+      lines.push({ cat: 'purchased', label: `${node.name} (bought)`, unit: num(node.price, 0) * (1 + mk), lot: num(node.lot_fee, 0), formula: `${num(node.price, 0)} € × (1 + ${mk} handling)${num(node.lot_fee, 0) ? ` + ${node.lot_fee} € lot fee` : ''}`, c: num(node.price, 0) ? 'A' : 'C', op: 'buy', opLabel: 'Purchase' });
+      massU = num(node.mass, 0);
+      if (!num(node.price, 0)) out.alerts.push({ lvl: 'warn', msg: `${node.name}: purchase price missing.` });
+    } else if (node.type === 'subcontracted') {
+      lines.push({ cat: 'subcontract', label: `${node.name} (subcontracted part)`, unit: num(node.price, 0), lot: num(node.lot_fee, 0), formula: `supplier quote ${num(node.price, 0)} €/unit + ${num(node.lot_fee, 0)} €/lot`, c: num(node.price, 0) ? 'A' : 'C', op: 'sub', opLabel: 'Subcontract' });
+      massU = num(node.mass, 0);
+    } else {
+      const sA = v(R.assembly.scrap_rate); kScrap = 1 / (1 - sA);
+      for (const ch of node.children || []) {
+        const q = num(ch.qty, 1);
+        const r = computeNode(ch, ctx0, Qn * q * kScrap, mult * q * kScrap, depth + 1, out);
+        childCost += r.unitCost * q * kScrap; massU += r.massU * q; areaU += r.areaU * q;
+      }
+      ops = assemblyOps(node, ctx);
+      const oo = optionOps(node, ctx, massU, areaU, null); ops.push(...oo.ops); out.alerts.push(...oo.alerts);
+      const mats = new Set((node.children || []).filter(c => c.type === 'made').map(c => c.material));
+      if (num((node.assy || {}).weld_mm, 0) > 0 && [...mats].some(m => /Ti|Al/.test(m)) && mats.size > 1)
+        out.alerts.push({ lvl: 'info', msg: `${node.name}: welding across dissimilar materials (${[...mats].join(', ')}) — check which parts are actually welded.` });
+      scrap = sA;
+    }
+    for (const op of ops) { const r = costOp(op, ctx); rows.push(r.row); lines.push(...r.lines); }
+    if (scrap > 0) for (const l of lines) if (l.unit) { l.unit = l.unit / (1 - scrap); l.formula += ` ÷ (1 − ${scrap} scrap)`; }
+    let own = 0;
+    for (const l of lines) {
+      const per = l.unit + l.lot / Qn; own += per;
+      out.lines.push({ ...l, nodeId: node.id, item: node.name, ref: node.ref || '', depth, Qn, mult, perRoot: per * mult });
+    }
+    Object.assign(rec, { unitCost: own + childCost, ownCost: own, ops: rows, info, massU, areaU });
+    return { unitCost: own + childCost, massU, areaU };
+  }
+
+  function collectMaterials(node, set = new Set()) { if (node.type === 'made' && node.material) set.add(node.material); (node.children || []).forEach(c => collectMaterials(c, set)); return set; }
+
+  function compute(project, rules, Q) {
+    Q = Math.max(1, num(Q, project.Q || 1));
+    const out = { lines: [], nodes: [], alerts: [] };
+    const ctx = { rules, proj: project };
+    const root = computeNode(project.root, ctx, Q, 1, 0, out);
+    const proj = { id: '_proj', name: 'Order-level', ref: '' };
+    const add = l => out.lines.push({ unit: 0, lot: 0, ...l, nodeId: proj.id, item: proj.name, ref: '', depth: 0, Qn: Q, mult: 1, perRoot: (l.unit || 0) + (l.lot || 0) / Q });
+    if (project.cert) {
+      const C = rules.certification, mats = collectMaterials(project.root).size, L = labor(ctx, 'inspector');
+      add({ cat: 'inspection', label: 'Material certificates 3.1', lot: mats * v(C.material_cert_eur), formula: `${mats} material(s) × ${v(C.material_cert_eur)} € per order`, c: pc(C.material_cert_eur), op: 'cert', opLabel: 'Certification' });
+      add({ cat: 'inspection', label: 'Quality dossier / CoC', lot: v(C.quality_dossier_h) * L.rate, formula: `${v(C.quality_dossier_h)} h × ${n(L.rate)} €/h per order`, c: pc(C.quality_dossier_h), op: 'cert', opLabel: 'Certification' });
+    }
+    if (project.logistics) {
+      const Lg = rules.logistics, kg = root.massU;
+      add({ cat: 'logistics', label: 'Packaging', unit: v(Lg.pack_eur_part) + v(Lg.pack_eur_kg) * kg, formula: `${v(Lg.pack_eur_part)} € + ${n(kg, 2)} kg × ${v(Lg.pack_eur_kg)} €/kg`, c: pc(Lg.pack_eur_part), op: 'log', opLabel: 'Logistics' });
+      add({ cat: 'logistics', label: 'Transport', lot: Math.max(v(Lg.transport_min), v(Lg.transport_eur_kg) * kg * Q * 1.15), formula: `max(${v(Lg.transport_min)} €, ${n(kg * Q * 1.15, 1)} kg gross × ${v(Lg.transport_eur_kg)} €/kg) per shipment`, c: pc(Lg.transport_eur_kg), op: 'log', opLabel: 'Logistics' });
+    }
+    const cats = Object.fromEntries(CATS.map(c => [c, 0]));
+    for (const l of out.lines) cats[l.cat] = (cats[l.cat] || 0) + l.perRoot;
+    const direct = Object.values(cats).reduce((a, b) => a + b, 0);
+    const P = rules.pricing;
+    const oc = num(project.overhead_conv, v(P.overhead_conversion)), om = num(project.overhead_mat, v(P.overhead_material));
+    const ovConv = oc * (cats.machine + cats.labor), ovMat = om * (cats.material + cats.purchased + cats.subcontract);
+    const cost = direct + ovConv + ovMat;
+    const cont = num(project.contingency, v(P.contingency)), marg = num(project.margin, v(P.margin));
+    const contingency = cost * cont, price = (cost + contingency) * (1 + marg);
+    let wsum = 0, ssum = 0;
+    for (const l of out.lines) { const w = Math.abs(l.perRoot); wsum += w; ssum += w * RANK[l.c || 'B']; }
+    const score = wsum ? ssum / wsum : 2;
+    const conf = score >= 2.6 ? 'A' : score >= 1.8 ? 'B' : 'C';
+    for (const l of out.lines) if (l.c === 'C' && direct > 0 && l.perRoot / direct > 0.08)
+      out.alerts.push({ lvl: 'warn', msg: `Weak assumption weighs ${Math.round(l.perRoot / direct * 100)} % of cost: “${l.label}” (${l.item}). Replace with your own data.` });
+    return { Q, cats, direct, ovConv, ovMat, overhead: ovConv + ovMat, cost, contingency, price, total: price * Q, totalCost: cost * Q, margin: price - cost - contingency,
+      score, conf, suggestedContingency: conf === 'A' ? 0.05 : conf === 'B' ? 0.1 : 0.15, lines: out.lines, nodes: out.nodes, alerts: out.alerts, rootMass: root.massU };
+  }
+
+  function ladder(project, rules, qtys) { return qtys.map(q => { const r = compute(project, rules, q); return { Q: q, cost: r.cost, price: r.price, total: r.total, cats: r.cats, conf: r.conf }; }); }
+
+  function findNode(node, id) { if (node.id === id) return node; for (const c of node.children || []) { const f = findNode(c, id); if (f) return f; } return null; }
+
+  /* Compare processes for one made part; returns cost per unit (incl. overhead) and the crossover quantity */
+  function compareProcesses(project, rules, nodeId, qs = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) {
+    const base = findNode(project.root, nodeId);
+    if (!base || base.type !== 'made') return null;
+    const alt = base.process === 'lpbf' ? 'milling' : 'lpbf';
+    const procs = [base.process, alt];
+    const series = procs.map(p => {
+      const node = JSON.parse(JSON.stringify(base)); node.process = p; node.qty = 1; node.ops = {};
+      if (p === 'lpbf' && !String(node.machine || '').startsWith('lpbf')) node.machine = 'lpbf';
+      if (p !== 'lpbf' && String(node.machine || '').startsWith('lpbf')) node.machine = '';
+      const proj = { ...project, root: node, logistics: false, cert: false };
+      return { process: p, pts: qs.map(q => { const r = compute(proj, rules, q); return { q, cost: r.cost, ok: !r.alerts.some(a => a.lvl === 'error') }; }) };
+    });
+    let cross = null;
+    const a = series[0].pts, b = series[1].pts;
+    for (let i = 1; i < qs.length; i++) {
+      const d0 = a[i - 1].cost - b[i - 1].cost, d1 = a[i].cost - b[i].cost;
+      if (d0 === 0) { cross = qs[i - 1]; break; }
+      if (Math.sign(d0) !== Math.sign(d1)) { const t = d0 / (d0 - d1); cross = Math.round(Math.exp(Math.log(qs[i - 1]) + t * (Math.log(qs[i]) - Math.log(qs[i - 1])))); break; }
+    }
+    return { series, cross, qs };
+  }
+
+  return { CATS, compute, ladder, compareProcesses, findNode, treatCost, v, worst };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+</script>
+
+<script>
+/* ===================== UI ===================== */
+const I18N = {
+  en: {
+    simple: 'Simple', expert: 'Expert', unitPrice: 'Unit price', unitCost: 'Unit cost', atQ: 'at Q', conf: 'Confidence',
+    t_define: 'Define', t_routing: 'Routing', t_results: 'Results', t_compare: 'Compare', t_eco: 'Change (ECO)', t_history: 'Quotes', t_rules: 'Rules',
+    project: 'Project', projName: 'Name', country: 'Manufacturing country', Q: 'Order quantity', qtys: 'Quantity ladder', margin: 'Margin', contingency: 'Contingency', ovConv: 'Overhead on conversion', ovMat: 'Overhead on material',
+    logistics: 'Packaging & transport', cert: 'Certificates & quality dossier', bom: 'Bill of materials', addPart: '+ Part', addBuy: '+ Bought', addAssy: '+ Sub-assembly', importCsv: 'Import CSV', exportCsv: 'Copy BOM CSV',
+    ref: 'Reference', designation: 'Designation', type: 'Type', qtyPer: 'Qty per parent', process: 'Process', material: 'Material', geometry: 'Geometry', volume: 'Volume', bbox: 'Bounding box', surface: 'Surface area',
+    tol: 'General tolerance', ra: 'Surface finish Ra', complexity: 'Complexity (1–5)', setups: 'Setups / orientations', machine: 'Machine', auto: 'Auto', price: 'Unit price', lotFee: 'Lot fee', mass: 'Unit mass',
+    options: 'Expert modules', heat: 'Heat treatment', surfaceT: 'Surface treatment', cmm: 'CMM inspection', cmmFeat: 'CMM features', fai: 'FAI report', ndt: 'NDT / X-ray', views: 'Views per part', none: 'None',
+    assyOps: 'Assembly operations', weldMm: 'Weld length', weldProc: 'Weld process', weldJ: 'Weld joints', fasteners: 'Fasteners', torque: 'Controlled torque', bond: 'Bonded area', fit: 'Fitting time', fixture: 'Fixture cost',
+    importCad: 'Import STEP / STL', cadHint: 'Reads volume, surface and bounding box from the file (units: mm).', del: 'Delete', up: 'Move up', down: 'Move down', moveTo: 'Move into',
+    made: 'Made', purchased: 'Bought', subcontracted: 'Subcontracted', assembly: 'Assembly', milling: 'Milling', turning: 'Turning', lpbf: 'Additive LPBF',
+    standard: 'Standard (ISO 2768-m)', fine: 'Fine (±0.05)', tight: 'Tight (±0.01)',
+    simpleNote: 'Simple mode: enter process, material, geometry, quantity and tolerance. Everything else uses the ruleset defaults. Switch to Expert to edit machines, treatments and inspection.',
+    activeOpts: 'expert module(s) active', op: 'Operation', resource: 'Resource', setupH: 'Setup h/lot', unitMin: 'Time min/unit', progH: 'Prog. h/order', sub: 'Subcontract', subUnit: '€/unit', subLot: '€/lot', costU: 'Cost/unit', on: 'On',
+    routingNote: 'Proposed routing from the rules. Leave a field empty to keep the computed default (shown in grey); typed values become confidence A.',
+    breakdown: 'Cost breakdown per unit', buildup: 'Price build-up', direct: 'Direct cost', overhead: 'Overheads', costPrice: 'Cost price', contingencyL: 'Contingency', marginL: 'Margin', sellPrice: 'Selling price', total: 'Order total',
+    ladder: 'Quantity effect', items: 'Cost per item', details: 'Detailed lines (formula, source, confidence)', alerts: 'Alerts', noAlerts: 'No alerts.', exportXlsx: 'Export Excel', copyTable: 'Copy for Excel', save: 'Save quote', duplicate: 'Duplicate',
+    cat_material: 'Material', cat_purchased: 'Bought parts', cat_machine: 'Machine', cat_labor: 'Labour', cat_tooling: 'Tooling', cat_subcontract: 'Subcontract', cat_inspection: 'Inspection', cat_logistics: 'Logistics',
+    item: 'Item', line: 'Line', formula: 'Formula', amount: '€ / unit', share: 'Share', perAssy: 'Qty / top', unitC: 'Unit cost', ext: 'Extended',
+    cmpTitle: 'Machining vs additive', cmpPart: 'Part', cmpNote: 'Cost price per part (incl. overheads, excl. margin) for the same geometry, each process with its own routing.', cross: 'Crossover', noCross: 'No crossover between 1 and 1 000 parts.', cheaper: 'is cheaper at all quantities.',
+    ecoTitle: 'Engineering change costing', ecoNote: 'Freeze the current design as baseline A, then edit parts, materials or operations. The tool compares version B with A and adds the one-off costs of the change.',
+    setBase: 'Set current as baseline A', clearBase: 'Clear baseline', remVol: 'Remaining volume', reprog: 'Reprogramming', newFix: 'New / modified fixtures', requal: 'FAI / requalification', docs: 'Documentation update', scrapStock: 'Stock & WIP to scrap',
+    dRec: 'Δ recurring cost', nrc: 'One-off costs', impact: 'Total impact of the change', payback: 'Payback volume', perUnit: 'per unit', vA: 'A (baseline)', vB: 'B (current)', delta: 'Δ',
+    histTitle: 'Saved quotes', histEmpty: 'No saved quotes yet. Use “Save quote” in Results.', load: 'Open', date: 'Date',
+    rulesTitle: 'Rules & libraries', rulesNote: 'Every value carries a unit, a confidence level and a source. Edits apply immediately. Bump the version before sharing.', bump: 'Bump version', reset: 'Reset to defaults', copyJson: 'Copy JSON', applyJson: 'Apply pasted JSON',
+    key: 'Key', value: 'Value', unit: 'Unit', source: 'Source', name: 'Name', csvHint: 'Columns: level;ref;name;type;qty;process;material;volume_cm3;x;y;z;surface_cm2;complexity;tolerance;price — level 0 is the top assembly.',
+    massL: 'Mass per unit', apply: 'Apply', cancel: 'Cancel', saved: 'Quote saved', copied: 'Copied — paste into Excel', copyFail: 'Copy blocked — select the text below and copy it', example: 'Example data',
+  },
+  fr: {
+    simple: 'Simple', expert: 'Expert', unitPrice: 'Prix unitaire', unitCost: 'Coût unitaire', atQ: 'à Q', conf: 'Confiance',
+    t_define: 'Définir', t_routing: 'Gamme', t_results: 'Résultats', t_compare: 'Comparer', t_eco: 'Modification', t_history: 'Devis', t_rules: 'Règles',
+    project: 'Projet', projName: 'Nom', country: 'Pays de fabrication', Q: 'Quantité commandée', qtys: 'Échelle de quantités', margin: 'Marge', contingency: 'Aléas', ovConv: 'Frais généraux / transformation', ovMat: 'Frais généraux / matière',
+    logistics: 'Emballage & transport', cert: 'Certificats & dossier qualité', bom: 'Nomenclature', addPart: '+ Pièce', addBuy: '+ Achat', addAssy: '+ Sous-ensemble', importCsv: 'Importer CSV', exportCsv: 'Copier CSV',
+    ref: 'Référence', designation: 'Désignation', type: 'Type', qtyPer: 'Qté par parent', process: 'Procédé', material: 'Matière', geometry: 'Géométrie', volume: 'Volume', bbox: 'Boîte englobante', surface: 'Surface',
+    tol: 'Tolérance générale', ra: 'État de surface Ra', complexity: 'Complexité (1–5)', setups: 'Prises / orientations', machine: 'Machine', auto: 'Auto', price: 'Prix unitaire', lotFee: 'Frais par lot', mass: 'Masse unitaire',
+    options: 'Modules experts', heat: 'Traitement thermique', surfaceT: 'Traitement de surface', cmm: 'Contrôle MMT', cmmFeat: 'Cotes MMT', fai: 'Rapport FAI', ndt: 'CND / RX', views: 'Vues par pièce', none: 'Aucun',
+    assyOps: "Opérations d'assemblage", weldMm: 'Longueur de soudure', weldProc: 'Procédé de soudage', weldJ: 'Joints soudés', fasteners: 'Fixations', torque: 'Couple contrôlé', bond: 'Surface collée', fit: "Temps d'ajustage", fixture: 'Coût du gabarit',
+    importCad: 'Importer STEP / STL', cadHint: 'Lit le volume, la surface et la boîte englobante (unités : mm).', del: 'Supprimer', up: 'Monter', down: 'Descendre', moveTo: 'Déplacer dans',
+    made: 'Fabriquée', purchased: 'Achetée', subcontracted: 'Sous-traitée', assembly: 'Assemblage', milling: 'Fraisage', turning: 'Tournage', lpbf: 'Fabrication additive LPBF',
+    standard: 'Standard (ISO 2768-m)', fine: 'Fine (±0,05)', tight: 'Serrée (±0,01)',
+    simpleNote: 'Mode simple : saisissez procédé, matière, géométrie, quantité et tolérance. Le reste vient des règles par défaut. Passez en Expert pour les machines, traitements et contrôles.',
+    activeOpts: 'module(s) expert actif(s)', op: 'Opération', resource: 'Ressource', setupH: 'Réglage h/lot', unitMin: 'Temps min/pièce', progH: 'Prog. h/cde', sub: 'Sous-traiter', subUnit: '€/pièce', subLot: '€/lot', costU: 'Coût/pièce', on: 'Actif',
+    routingNote: 'Gamme proposée par les règles. Laissez un champ vide pour garder la valeur calculée (en gris) ; une valeur saisie passe en confiance A.',
+    breakdown: 'Répartition du coût unitaire', buildup: 'Construction du prix', direct: 'Coût direct', overhead: 'Frais généraux', costPrice: 'Prix de revient', contingencyL: 'Aléas', marginL: 'Marge', sellPrice: 'Prix de vente', total: 'Total commande',
+    ladder: 'Effet de série', items: 'Coût par article', details: 'Lignes détaillées (formule, source, confiance)', alerts: 'Alertes', noAlerts: 'Aucune alerte.', exportXlsx: 'Export Excel', copyTable: 'Copier pour Excel', save: 'Enregistrer', duplicate: 'Dupliquer',
+    cat_material: 'Matière', cat_purchased: 'Achats', cat_machine: 'Machine', cat_labor: "Main-d'œuvre", cat_tooling: 'Outillage', cat_subcontract: 'Sous-traitance', cat_inspection: 'Contrôle', cat_logistics: 'Logistique',
+    item: 'Article', line: 'Ligne', formula: 'Formule', amount: '€ / unité', share: 'Part', perAssy: 'Qté / tête', unitC: 'Coût unit.', ext: 'Étendu',
+    cmpTitle: 'Usinage contre fabrication additive', cmpPart: 'Pièce', cmpNote: 'Prix de revient par pièce (frais généraux inclus, hors marge) pour la même géométrie, chaque procédé avec sa gamme.', cross: 'Point de croisement', noCross: 'Pas de croisement entre 1 et 1 000 pièces.', cheaper: 'est moins cher à toutes les quantités.',
+    ecoTitle: "Chiffrage d'une modification", ecoNote: "Figez la définition actuelle comme référence A, puis modifiez pièces, matières ou opérations. L'outil compare la version B à A et ajoute les coûts ponctuels de la modification.",
+    setBase: 'Figer comme référence A', clearBase: 'Effacer la référence', remVol: 'Volume restant', reprog: 'Reprogrammation', newFix: 'Gabarits neufs / modifiés', requal: 'FAI / requalification', docs: 'Mise à jour documentaire', scrapStock: 'Stock & en-cours à rebuter',
+    dRec: 'Δ coût récurrent', nrc: 'Coûts ponctuels', impact: 'Impact total de la modification', payback: 'Volume de retour', perUnit: 'par unité', vA: 'A (référence)', vB: 'B (actuel)', delta: 'Δ',
+    histTitle: 'Devis enregistrés', histEmpty: 'Aucun devis enregistré. Utilisez « Enregistrer » dans Résultats.', load: 'Ouvrir', date: 'Date',
+    rulesTitle: 'Règles & bibliothèques', rulesNote: 'Chaque valeur porte une unité, un niveau de confiance et une source. Les modifications s’appliquent immédiatement. Incrémentez la version avant de partager.', bump: 'Nouvelle version', reset: 'Valeurs par défaut', copyJson: 'Copier le JSON', applyJson: 'Appliquer le JSON collé',
+    key: 'Clé', value: 'Valeur', unit: 'Unité', source: 'Source', name: 'Nom', csvHint: 'Colonnes : niveau;ref;nom;type;qte;procede;matiere;volume_cm3;x;y;z;surface_cm2;complexite;tolerance;prix — niveau 0 = assemblage de tête.',
+    massL: 'Masse unitaire', apply: 'Appliquer', cancel: 'Annuler', saved: 'Devis enregistré', copied: 'Copié — collez dans Excel', copyFail: 'Copie bloquée — sélectionnez le texte ci-dessous', example: "Données d'exemple",
+  }
+};
+const OPS_FR = { 'Raw stock': 'Brut', 'Milling': 'Fraisage', 'Turning': 'Tournage', 'Deburr & clean': 'Ébavurage & nettoyage', 'Build preparation': 'Préparation fabrication', 'LPBF build': 'Fabrication LPBF', 'Powder': 'Poudre',
+  'Stress relief on plate': 'Détensionnement sur plateau', 'Plate cut-off (wire EDM)': 'Découpe plateau (électroérosion fil)', 'Depowdering': 'Dépoudrage', 'Support removal': 'Retrait des supports', 'Bead blasting': 'Microbillage',
+  'Finish machining (functional faces)': 'Usinage de finition (faces fonctionnelles)', 'Kitting': 'Préparation du kit', 'Screwing': 'Vissage', 'Bonding': 'Collage', 'Fitting & adjustment': 'Ajustage', 'Final inspection': 'Contrôle final',
+  'CMM inspection': 'Contrôle MMT', 'First article inspection (FAI)': 'Rapport premier article (FAI)', 'Weld fixture': 'Gabarit de soudage', 'Assembly fixture': "Gabarit d'assemblage" };
+
+const S = { rules: null, project: null, tab: 'define', lang: 'en', expert: false, sel: null, baseline: null, eco: { rem: 500, reprog_h: 4, fixture: 0, requal: 600, docs_h: 3, scrap_units: 0 }, ruleSec: 'machines', cmpNode: null, history: [], res: null };
+const LS = 'scw.v1';
+const t = k => (I18N[S.lang] && I18N[S.lang][k]) || I18N.en[k] || k;
+const opT = l => S.lang === 'fr' ? (OPS_FR[l] || l) : l;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const eur = (x, d = 2) => new Intl.NumberFormat(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d }).format(x || 0);
+const fnum = (x, d = 2) => new Intl.NumberFormat(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: d }).format(x || 0);
+const pct = x => fnum(x * 100, 1) + ' %';
+const uid = () => 'n' + Math.random().toString(36).slice(2, 9);
+const clone = o => JSON.parse(JSON.stringify(o));
+const V = Engine.v;
+
+function defaultRules() { return JSON.parse(document.getElementById('rules-default').textContent); }
+function sampleProject() {
+  return { name: 'A-100 Pump bracket assembly', country: 'FR', Q: 10, qtys: [1, 10, 100, 1000], margin: 0.12, contingency: 0.08, overhead_conv: '', overhead_mat: '', logistics: true, cert: true,
+    root: { id: 'n1', ref: 'A-100', name: 'Pump bracket assembly', type: 'assembly', qty: 1,
+      assy: { weld_mm: 125, weld_process: 'tig', weld_joints: 1, fasteners: 6, torque: true, bond_cm2: 0, fit_min: 10, fixture_eur: '' },
+      options: { heat: 'stress_relief_air', ndt: 'xray', ndt_views: 2, fai: true }, ops: {},
+      children: [
+        { id: 'n2', ref: 'P-101', name: 'Mounting flange', type: 'made', qty: 1, process: 'milling', material: '316L', geom: { volume: 110, x: 120, y: 80, z: 25, surface: 420 }, tol: 'fine', ra: 1.6, complexity: 3, setups: 2, machine: '', options: { cmm: true }, ops: {} },
+        { id: 'n3', ref: 'P-102', name: 'Sensor bracket (topology-optimised)', type: 'made', qty: 1, process: 'lpbf', material: 'Ti6Al4V', geom: { volume: 38, x: 90, y: 60, z: 70, surface: 310 }, tol: 'standard', ra: 6.3, complexity: 4, setups: 4, machine: '', options: {}, ops: {} },
+        { id: 'n4', ref: 'P-103', name: 'Bushing', type: 'made', qty: 1, process: 'turning', material: '316L', geom: { volume: 47, x: 40, y: 40, z: 50, surface: 113 }, tol: 'fine', ra: 1.6, complexity: 2, setups: 2, machine: '', options: {}, ops: {} },
+        { id: 'n5', ref: 'F-201', name: 'Socket screw ISO 4762 M6×20 A4-70', type: 'purchased', qty: 6, price: 0.28, lot_fee: 0, mass: 0.006, options: {}, ops: {} }
+      ] } };
+}
+
+/* ---------- persistence (per-viewer convenience only) ---------- */
+function persist() { try { localStorage.setItem(LS, JSON.stringify({ rules: S.rules, project: S.project, lang: S.lang, expert: S.expert, baseline: S.baseline, eco: S.eco, history: S.history })); } catch (e) { } }
+function restore() {
+  try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && d.project && d.rules) { Object.assign(S, d); return true; } } catch (e) { }
+  return false;
+}
+
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, 2600); }
+
+/* ---------- tree helpers ---------- */
+const findNode = id => Engine.findNode(S.project.root, id);
+function findParent(node, id, p = null) { if (node.id === id) return p; for (const c of node.children || []) { const f = findParent(c, id, node); if (f !== undefined) return f; } return undefined; }
+function isAncestor(a, id) { return !!Engine.findNode(a, id); }
+function newNode(type) {
+  if (type === 'assembly') return { id: uid(), ref: 'A-' + Math.floor(Math.random() * 900 + 100), name: 'New sub-assembly', type, qty: 1, assy: { fasteners: 0 }, options: {}, ops: {}, children: [] };
+  if (type === 'purchased') return { id: uid(), ref: 'F-' + Math.floor(Math.random() * 900 + 100), name: 'New bought part', type, qty: 1, price: 1, lot_fee: 0, mass: 0.01, options: {}, ops: {} };
+  return { id: uid(), ref: 'P-' + Math.floor(Math.random() * 900 + 100), name: 'New part', type: 'made', qty: 1, process: 'milling', material: '316L', geom: { volume: 50, x: 60, y: 40, z: 30, surface: '' }, tol: 'standard', ra: 3.2, complexity: 2, setups: 2, machine: '', options: {}, ops: {} };
+}
+
+/* ---------- recompute + render ---------- */
+function recalc() { S.res = Engine.compute(S.project, S.rules, S.project.Q); renderLive(); }
+function refresh() { recalc(); render(); persist(); }
+
+function renderLive() {
+  const r = S.res;
+  $('#live').innerHTML = `<div><div class="k">${t('unitCost')} · ${t('atQ')} ${S.project.Q}</div><div class="v">${eur(r.cost)}</div></div>
+    <div><div class="k">${t('unitPrice')}</div><div class="v">${eur(r.price)}</div></div>
+    <div><div class="k">${t('conf')}</div><div class="v"><span class="conf ${r.conf}">${r.conf}</span></div></div>`;
+  $('#rulesBadge').textContent = `rules v${S.rules.meta.version}`;
+}
+
+const TABS = [['define', 1], ['routing', 2], ['results', 3], ['|'], ['compare'], ['eco'], ['history'], ['rules']];
+function render() {
+  document.documentElement.lang = S.lang;
+  $('#mSimple').textContent = t('simple'); $('#mExpert').textContent = t('expert');
+  $('#mSimple').setAttribute('aria-pressed', !S.expert); $('#mExpert').setAttribute('aria-pressed', S.expert);
+  $('#lEn').setAttribute('aria-pressed', S.lang === 'en'); $('#lFr').setAttribute('aria-pressed', S.lang === 'fr');
+  $('#tabs').innerHTML = TABS.map(([k, n]) => k === '|' ? '<span class="sep"></span>' : `<button role="tab" id="tab-${k}" data-act="tab" data-v="${k}" aria-selected="${S.tab === k}">${n ? `<span class="step">${n}</span>` : ''}${t('t_' + k)}</button>`).join('');
+  const f = { define: viewDefine, routing: viewRouting, results: viewResults, compare: viewCompare, eco: viewEco, history: viewHistory, rules: viewRules }[S.tab];
+  $('#main').innerHTML = f();
+  if (S.tab === 'results' || S.tab === 'compare') drawCharts();
+}
+
+/* ---------- form helpers ---------- */
+function fld(label, scope, key, val, o = {}) {
+  const id = `f-${scope}-${(o.node || '')}-${key}`.replace(/[^\w-]/g, '_');
+  const attrs = `id="${id}" data-scope="${scope}" data-k="${key}" ${o.node ? `data-node="${o.node}"` : ''} data-t="${o.type || 'num'}"`;
+  let ctl;
+  if (o.options) ctl = `<select ${attrs}>${o.options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  else if (o.type === 'bool') return `<label class="chk field ${o.wide ? 'wide' : ''}"><input type="checkbox" ${attrs} ${val ? 'checked' : ''}> ${label}</label>`;
+  else if (o.type === 'str' || o.type === 'qtys') ctl = `<input type="text" ${attrs} value="${esc(val)}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}>`;
+  else ctl = `<input type="number" step="any" inputmode="decimal" ${attrs} value="${esc(val)}" ${o.ph != null ? `placeholder="${esc(o.ph)}"` : ''}>`;
+  return `<div class="field ${o.wide ? 'wide' : ''}"><label for="${id}">${label}</label><div class="in">${ctl}${o.u ? `<span class="u">${o.u}</span>` : ''}</div></div>`;
+}
+function setPath(obj, path, val) { const ks = path.split('.'); let o = obj; for (let i = 0; i < ks.length - 1; i++) { o[ks[i]] = o[ks[i]] ?? {}; o = o[ks[i]]; } o[ks.at(-1)] = val; }
+function getPath(obj, path) { return path.split('.').reduce((o, k) => o == null ? o : o[k], obj); }
+function parseVal(el) {
+  const ty = el.dataset.t;
+  if (ty === 'bool') return el.checked;
+  if (ty === 'str') return el.value;
+  if (ty === 'qtys') return el.value.split(/[;, ]+/).map(Number).filter(x => x > 0);
+  if (ty === 'arr') return el.value.split('/').map(s => +s.trim().replace(',', '.'));
+  if (ty === 'map') { const o = {}; el.value.split(';').forEach(p => { const [k, v] = p.split('='); if (k && v != null) o[k.trim()] = +v.trim().replace(',', '.'); }); return o; }
+  if (ty === 'pct') return el.value === '' ? '' : (+el.value.replace(',', '.')) / 100;
+  if (ty === 'numstr') return el.value;
+  return el.value === '' ? '' : +el.value.replace(',', '.');
+}
+function applyBind(el) {
+  const sc = el.dataset.scope, k = el.dataset.k, val = parseVal(el);
+  if (sc === 'proj') setPath(S.project, k, val);
+  else if (sc === 'node') { const n = findNode(el.dataset.node); if (n) { setPath(n, k, val); normalizeNode(n); } }
+  else if (sc === 'op') { const n = findNode(el.dataset.node); if (n) { n.ops = n.ops || {}; n.ops[el.dataset.op] = n.ops[el.dataset.op] || {}; n.ops[el.dataset.op][k] = val; } }
+  else if (sc === 'rule') { setPath(S.rules, k, val); }
+  else if (sc === 'eco') S.eco[k] = val;
+}
+
+function normalizeNode(n) {
+  const d = newNode(n.type);
+  if (n.type === 'assembly') { n.children = n.children || []; n.assy = n.assy || {}; }
+  if (n.type === 'made') { for (const k of ['process', 'material', 'geom', 'tol', 'ra', 'complexity', 'setups']) if (n[k] == null) n[k] = d[k]; }
+  if (n.type === 'purchased' || n.type === 'subcontracted') { for (const k of ['price', 'lot_fee', 'mass']) if (n[k] == null) n[k] = d[k]; }
+  n.options = n.options || {}; n.ops = n.ops || {};
+}
+/* ---------- Step 1: define ---------- */
+function treeHtml(node, depth = 0) {
+  const r = S.res.nodes.find(x => x.id === node.id);
+  const ty = { made: node.process === 'lpbf' ? 'AM' : node.process === 'turning' ? 'TRN' : 'MIL', purchased: 'BUY', subcontracted: 'SUB', assembly: 'ASM' }[node.type];
+  const li = `<div class="tn ${S.sel === node.id ? 'sel' : ''}" id="tn-${node.id}" draggable="${depth > 0}" data-act="sel" data-v="${node.id}">
+    <span class="ty">${ty}</span><span class="nm">${esc(node.ref)} · ${esc(node.name)}</span>${depth ? `<span class="q">×${node.qty}</span>` : ''}<span class="cst">${r ? eur(r.unitCost, 0) : ''}</span></div>`;
+  const kids = (node.children || []).map(c => `<li>${treeHtml(c, depth + 1)}</li>`).join('');
+  return li + (node.type === 'assembly' ? `<ul>${kids}</ul>` : '');
+}
+function nodeEditor(n) {
+  const R = S.rules, id = n.id, isRoot = n.id === S.project.root.id;
+  const o = { node: id };
+  const matOpts = Object.entries(R.materials).map(([k, m]) => [k, `${k} — ${m.name}`]);
+  let h = `<div class="card-head"><h3>${esc(n.ref)} · ${esc(n.name)}</h3>
+    ${isRoot ? '' : `<div class="btns"><button class="btn sm" data-act="mv" data-v="-1" title="${t('up')}">↑</button><button class="btn sm" data-act="mv" data-v="1" title="${t('down')}">↓</button><button class="btn sm danger" data-act="delnode">${t('del')}</button></div>`}</div>`;
+  h += `<div class="fields">${fld(t('ref'), 'node', 'ref', n.ref, { ...o, type: 'str' })}${fld(t('designation'), 'node', 'name', n.name, { ...o, type: 'str' })}`;
+  if (!isRoot) h += fld(t('qtyPer'), 'node', 'qty', n.qty, o);
+  if (!isRoot) h += fld(t('type'), 'node', 'type', n.type, { ...o, type: 'str', options: [['made', t('made')], ['purchased', t('purchased')], ['subcontracted', t('subcontracted')], ['assembly', t('assembly')]] });
+  if (!isRoot) { const assys = []; (function walk(x) { if (x.type === 'assembly' && !isAncestor(n, x.id)) assys.push([x.id, `${x.ref} · ${x.name}`]); (x.children || []).forEach(walk); })(S.project.root);
+    h += `<div class="field"><label for="moveTo">${t('moveTo')}</label><div class="in"><select id="moveTo" data-act="moveto">${assys.map(([v, l]) => `<option value="${v}" ${findParent(S.project.root, id)?.id === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>`; }
+  h += `</div>`;
+  if (n.type === 'made') {
+    const g = n.geom || {};
+    h += `<div class="section-t">${t('process')} & ${t('material')}</div><div class="fields">
+      ${fld(t('process'), 'node', 'process', n.process, { ...o, type: 'str', options: [['milling', t('milling')], ['turning', t('turning')], ['lpbf', t('lpbf')]] })}
+      ${fld(t('material'), 'node', 'material', n.material, { ...o, type: 'str', options: matOpts })}
+      ${fld(t('tol'), 'node', 'tol', n.tol, { ...o, type: 'str', options: [['standard', t('standard')], ['fine', t('fine')], ['tight', t('tight')]] })}
+      ${fld(t('ra'), 'node', 'ra', n.ra, { ...o, type: 'numstr', u: 'µm', options: ['12.5', '6.3', '3.2', '1.6', '0.8', '0.4'].map(x => [x, x]) })}
+      ${fld(t('complexity'), 'node', 'complexity', n.complexity, { ...o, options: [1, 2, 3, 4, 5].map(x => [x, String(x)]) })}
+      ${S.expert ? fld(t('setups'), 'node', 'setups', n.setups, o) : ''}
+      ${S.expert ? fld(t('machine'), 'node', 'machine', n.machine || '', { ...o, type: 'str', options: [['', t('auto')], ...Object.entries(R.machines).filter(([k]) => n.process === 'lpbf' ? k.startsWith('lpbf') : /mill|lathe/.test(k)).map(([k, m]) => [k, m.name])] }) : ''}
+    </div>
+    <div class="section-t">${t('geometry')}</div><div class="fields">
+      ${fld(t('volume'), 'node', 'geom.volume', g.volume, { ...o, u: 'cm³' })}
+      ${fld(t('bbox') + ' X', 'node', 'geom.x', g.x, { ...o, u: 'mm' })}${fld('Y', 'node', 'geom.y', g.y, { ...o, u: 'mm' })}${fld('Z', 'node', 'geom.z', g.z, { ...o, u: 'mm' })}
+      ${fld(t('surface'), 'node', 'geom.surface', g.surface, { ...o, u: 'cm²', ph: 'auto' })}
+      <div class="field wide"><label for="cadFile">${t('importCad')}</label><div class="in"><input type="file" id="cadFile" accept=".step,.stp,.stl" data-act="cad"></div><span class="hint">${t('cadHint')}</span></div>
+    </div>`;
+  } else if (n.type === 'purchased' || n.type === 'subcontracted') {
+    h += `<div class="fields" style="margin-top:10px">${fld(t('price'), 'node', 'price', n.price, { ...o, u: '€' })}${fld(t('lotFee'), 'node', 'lot_fee', n.lot_fee, { ...o, u: '€' })}${fld(t('mass'), 'node', 'mass', n.mass, { ...o, u: 'kg' })}</div>`;
+  } else {
+    const a = n.assy || {};
+    h += `<div class="section-t">${t('assyOps')}</div><div class="fields">
+      ${fld(t('fasteners'), 'node', 'assy.fasteners', a.fasteners, o)}${fld(t('torque'), 'node', 'assy.torque', a.torque, { ...o, type: 'bool' })}
+      ${fld(t('weldMm'), 'node', 'assy.weld_mm', a.weld_mm, { ...o, u: 'mm' })}
+      ${S.expert ? fld(t('weldProc'), 'node', 'assy.weld_process', a.weld_process || 'tig', { ...o, type: 'str', options: [['tig', 'TIG'], ['mig', 'MIG/MAG'], ['laser', 'Laser']] }) + fld(t('weldJ'), 'node', 'assy.weld_joints', a.weld_joints, o) + fld(t('bond'), 'node', 'assy.bond_cm2', a.bond_cm2, { ...o, u: 'cm²' }) : ''}
+      ${fld(t('fit'), 'node', 'assy.fit_min', a.fit_min, { ...o, u: 'min' })}
+      ${S.expert ? fld(t('fixture'), 'node', 'assy.fixture_eur', a.fixture_eur, { ...o, u: '€', ph: a.weld_mm > 0 ? String(V(R.assembly.weld_fixture_eur)) : '0' }) : ''}
+    </div>`;
+  }
+  if (n.type === 'made' || n.type === 'assembly') {
+    const op = n.options || {};
+    const active = ['heat', 'surface', 'cmm', 'fai', 'ndt'].filter(k => op[k]).length;
+    if (S.expert) {
+      h += `<div class="section-t">${t('options')}</div><div class="fields">
+        ${fld(t('heat'), 'node', 'options.heat', op.heat || '', { ...o, type: 'str', options: [['', t('none')], ...Object.entries(R.heat_treatments).map(([k, x]) => [k, x.name])] })}
+        ${fld(t('surfaceT'), 'node', 'options.surface', op.surface || '', { ...o, type: 'str', options: [['', t('none')], ...Object.entries(R.surface_treatments).map(([k, x]) => [k, x.name])] })}
+        ${fld(t('ndt'), 'node', 'options.ndt', op.ndt || '', { ...o, type: 'str', options: [['', t('none')], ...Object.entries(R.ndt).map(([k, x]) => [k, x.name])] })}
+        ${op.ndt && R.ndt[op.ndt]?.per_view ? fld(t('views'), 'node', 'options.ndt_views', op.ndt_views, { ...o, ph: String(R.ndt[op.ndt].views) }) : ''}
+        ${n.type === 'made' ? fld(t('cmm'), 'node', 'options.cmm', op.cmm, { ...o, type: 'bool' }) : ''}
+        ${n.type === 'made' && op.cmm ? fld(t('cmmFeat'), 'node', 'options.cmm_features', op.cmm_features, { ...o, ph: 'auto' }) : ''}
+        ${fld(t('fai'), 'node', 'options.fai', op.fai, { ...o, type: 'bool' })}
+      </div>`;
+    } else if (active) h += `<p class="hint" style="margin-top:12px">${active} ${t('activeOpts')}: ${['heat', 'surface', 'ndt'].filter(k => op[k]).map(k => esc((R[{ heat: 'heat_treatments', surface: 'surface_treatments', ndt: 'ndt' }[k]][op[k]] || {}).name)).concat(op.cmm ? [t('cmm')] : [], op.fai ? [t('fai')] : []).join(', ')}</p>`;
+  }
+  return h;
+}
+function viewDefine() {
+  const P = S.project, R = S.rules;
+  const sel = findNode(S.sel) || P.root;
+  return `<div class="grid" style="gap:16px">
+  <div class="card"><div class="card-head"><h2>${t('project')}</h2><span class="hint">${S.expert ? '' : esc(t('simpleNote'))}</span></div>
+    <div class="fields">
+      ${fld(t('projName'), 'proj', 'name', P.name, { type: 'str', wide: false })}
+      ${fld(t('Q'), 'proj', 'Q', P.Q, { u: 'pcs' })}
+      ${fld(t('country'), 'proj', 'country', P.country, { type: 'str', options: Object.entries(R.countries).map(([k, c]) => [k, `${c.name} (×${c.labor_factor})`]) })}
+      ${S.expert ? fld(t('qtys'), 'proj', 'qtys', P.qtys.join('; '), { type: 'qtys' }) : ''}
+      ${S.expert ? fld(t('margin'), 'proj', 'margin', +(P.margin * 100).toFixed(2), { type: 'pct', u: '%' }) : ''}
+      ${S.expert ? fld(t('contingency'), 'proj', 'contingency', +(P.contingency * 100).toFixed(2), { type: 'pct', u: '%' }) : ''}
+      ${S.expert ? fld(t('ovConv'), 'proj', 'overhead_conv', P.overhead_conv === '' ? '' : P.overhead_conv * 100, { type: 'pct', u: '%', ph: String(V(R.pricing.overhead_conversion) * 100) }) : ''}
+      ${S.expert ? fld(t('ovMat'), 'proj', 'overhead_mat', P.overhead_mat === '' ? '' : P.overhead_mat * 100, { type: 'pct', u: '%', ph: String(V(R.pricing.overhead_material) * 100) }) : ''}
+      ${fld(t('logistics'), 'proj', 'logistics', P.logistics, { type: 'bool' })}
+      ${fld(t('cert'), 'proj', 'cert', P.cert, { type: 'bool' })}
+    </div></div>
+  <div class="grid g-define">
+    <div class="card"><div class="card-head"><h2>${t('bom')}</h2></div>
+      <div class="btns" style="margin-bottom:10px"><button class="btn sm" data-act="add" data-v="made">${t('addPart')}</button><button class="btn sm" data-act="add" data-v="purchased">${t('addBuy')}</button><button class="btn sm" data-act="add" data-v="assembly">${t('addAssy')}</button></div>
+      <div class="tree" id="tree"><ul><li>${treeHtml(P.root)}</li></ul></div>
+      <details style="margin-top:14px"><summary>${t('importCsv')} / ${t('exportCsv')}</summary>
+        <p class="hint">${t('csvHint')}</p><textarea class="code" id="csvBox" spellcheck="false">${esc(bomToCsv())}</textarea>
+        <div class="btns" style="margin-top:8px"><button class="btn sm primary" data-act="csvin">${t('importCsv')}</button><button class="btn sm" data-act="copy" data-v="csvBox">${t('exportCsv')}</button></div></details>
+    </div>
+    <div class="card">${nodeEditor(sel)}</div>
+  </div></div>`;
+}
+
+/* ---------- Step 2: routing ---------- */
+function viewRouting() {
+  const R = S.rules;
+  const cards = S.res.nodes.filter(n => n.type === 'made' || n.type === 'assembly').map(n => {
+    const node = findNode(n.id), info = n.info || {};
+    const chips = [];
+    if (info.machine) chips.push(R.machines[info.machine]?.name);
+    if (info.stock) chips.push(info.stock);
+    if (info.btf) chips.push(`buy-to-fly ${fnum(info.btf, 1)}`);
+    if (info.perPlate) chips.push(`${info.perPlate} / plate · ${info.builds} build(s) · ${fnum(info.tBuild, 1)} h/build`);
+    chips.push(`lot ${fnum(n.Qn, 1)} pcs`);
+    const opCost = key => S.res.lines.filter(l => l.nodeId === n.id && l.op === key).reduce((a, l) => a + l.unit + l.lot / n.Qn, 0);
+    const rows = n.ops.map(op => {
+      const o = { node: n.id }, b = (k) => `data-scope="op" data-node="${n.id}" data-op="${op.key}" data-k="${k}"`;
+      const idb = k => `id="op-${n.id}-${op.key}-${k}"`;
+      const res = op.machine ? R.machines[op.machine]?.name : op.labor ? R.labor[op.labor]?.name : '—';
+      return `<tr style="${op.enabled ? '' : 'opacity:.5'}">
+        <td><input type="checkbox" ${idb('en')} ${b('enabled')} data-t="bool" ${op.enabled ? 'checked' : ''} aria-label="${t('on')}"></td>
+        <td class="opc"><div>${esc(opT(op.label))} <span class="conf ${op.ov.unit_min !== undefined && op.ov.unit_min !== '' ? 'A' : op.c}">${op.ov.unit_min !== undefined && op.ov.unit_min !== '' ? 'A' : op.c}</span></div>${op.calc ? `<div class="formula">${esc(op.calc)}</div>` : ''}</td>
+        <td class="small">${esc(res)}</td>
+        <td>${op.hasTime ? `<input class="n" type="number" step="any" ${idb('su')} ${b('setup_h')} data-t="num" value="${esc(op.ov.setup_h ?? '')}" placeholder="${fnum(op.def.setup_h, 2)}">` : ''}</td>
+        <td>${op.hasTime ? `<input class="n" type="number" step="any" ${idb('um')} ${b('unit_min')} data-t="num" value="${esc(op.ov.unit_min ?? '')}" placeholder="${fnum(op.def.unit_min, 1)}">` : ''}</td>
+        <td>${op.hasTime ? `<input class="n" type="number" step="any" ${idb('pg')} ${b('prog_h')} data-t="num" value="${esc(op.ov.prog_h ?? '')}" placeholder="${fnum(op.def.prog_h, 1)}">` : ''}</td>
+        <td><input type="checkbox" ${idb('sb')} ${b('sub_on')} data-t="bool" ${op.ov.sub_on ? 'checked' : ''} aria-label="${t('sub')}"></td>
+        <td>${op.ov.sub_on ? `<input class="n" type="number" step="any" ${idb('sbu')} ${b('sub_unit')} data-t="num" value="${esc(op.ov.sub_unit ?? '')}" placeholder="€/u">` : ''}</td>
+        <td>${op.ov.sub_on ? `<input class="n" type="number" step="any" ${idb('sbl')} ${b('sub_lot')} data-t="num" value="${esc(op.ov.sub_lot ?? '')}" placeholder="€/lot">` : ''}</td>
+        <td class="num">${eur(opCost(op.key))}</td></tr>`;
+    }).join('');
+    return `<div class="card"><div class="card-head"><h3>${esc(n.ref)} · ${esc(n.name)}</h3><span class="mono">${eur(n.ownCost)} / u</span></div>
+      <div class="chips" style="margin-bottom:10px">${chips.filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+      <div class="tbl-wrap"><table class="t"><thead><tr><th>${t('on')}</th><th>${t('op')}</th><th>${t('resource')}</th><th class="num">${t('setupH')}</th><th class="num">${t('unitMin')}</th><th class="num">${t('progH')}</th><th>${t('sub')}</th><th class="num">${t('subUnit')}</th><th class="num">${t('subLot')}</th><th class="num">${t('costU')}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }).join('');
+  return `<div class="grid"><p class="note">${t('routingNote')}</p>${cards}</div>`;
+}
+
+/* ---------- Step 3: results ---------- */
+function catColor(c) { return `var(--c-${c})`; }
+function viewResults() {
+  const r = S.res, P = S.project;
+  const cats = Engine.CATS.filter(c => Math.abs(r.cats[c]) > 0.005);
+  const stack = cats.map(c => `<span style="width:${Math.max(0, r.cats[c] / r.direct * 100)}%;background:${catColor(c)}" title="${t('cat_' + c)}"></span>`).join('');
+  const legend = cats.map(c => `<div><i style="background:${catColor(c)}"></i>${t('cat_' + c)}<span class="lv">${eur(r.cats[c])} · ${pct(r.cats[c] / r.direct)}</span></div>`).join('');
+  const lad = Engine.ladder(P, S.rules, P.qtys);
+  const alerts = dedupe(r.alerts);
+  const items = r.nodes.map(n => `<tr><td style="padding-left:${8 + n.depth * 16}px">${esc(n.ref)} · ${esc(n.name)}</td><td class="small">${t(n.type)}</td><td class="num">${fnum(n.mult, 3)}</td><td class="num">${eur(n.unitCost)}</td><td class="num">${eur(n.unitCost * n.mult)}</td></tr>`).join('');
+  const byItem = {};
+  r.lines.forEach(l => (byItem[l.nodeId] = byItem[l.nodeId] || []).push(l));
+  const detail = Object.values(byItem).map(ls => `<tr class="grp"><td colspan="6">${esc(ls[0].ref)} ${esc(ls[0].item)} <span class="muted small">· lot ${fnum(ls[0].Qn, 1)} · ×${fnum(ls[0].mult, 3)} / top</span></td></tr>` +
+    ls.map(l => `<tr><td><span class="conf ${l.c}">${l.c}</span></td><td>${esc(opT(l.label))}${l.note ? `<div class="formula">${esc(l.note)}</div>` : ''}</td><td class="small"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${catColor(l.cat)}"></i> ${t('cat_' + l.cat)}</td><td class="formula">${esc(l.formula)}${l.lot ? ` ÷ ${fnum(l.Qn, 1)}` : ''}</td><td class="num">${eur(l.perRoot)}</td><td class="num">${pct(l.perRoot / r.direct)}</td></tr>`).join('')).join('');
+  return `<div class="grid">
+    <div class="kpis">
+      <div class="kpi"><div class="k">${t('unitPrice')} · Q ${P.Q}</div><div class="v">${eur(r.price)}</div><div class="s">${t('total')}: ${eur(r.total, 0)}</div></div>
+      <div class="kpi"><div class="k">${t('costPrice')}</div><div class="v">${eur(r.cost)}</div><div class="s">${t('direct')}: ${eur(r.direct)}</div></div>
+      <div class="kpi"><div class="k">${t('conf')}</div><div class="v"><span class="conf ${r.conf}" style="width:auto;padding:2px 8px">${r.conf}</span></div><div class="s">score ${fnum(r.score, 2)} / 3 · ${t('contingency')} ${pct(r.suggestedContingency)} suggested</div></div>
+      <div class="kpi"><div class="k">${t('massL')}</div><div class="v">${fnum(r.rootMass, 3)} kg</div><div class="s">${S.rules.countries[P.country].name} · rules v${S.rules.meta.version}</div></div>
+    </div>
+    <div class="btns"><button class="btn primary" data-act="save">${t('save')}</button><button class="btn" data-act="xlsx">${t('exportXlsx')}</button><button class="btn" data-act="tsv">${t('copyTable')}</button></div>
+    <div class="grid g-2">
+      <div class="card"><h3>${t('breakdown')}</h3><div class="stack">${stack}</div><div class="legend">${legend}</div></div>
+      <div class="card"><h3>${t('buildup')}</h3><div class="tbl-wrap"><table class="t"><tbody>
+        <tr><td>${t('direct')}</td><td class="num">${eur(r.direct)}</td></tr>
+        <tr><td>${t('overhead')} <span class="formula">${pct(r.ovConv / Math.max(1e-9, r.cats.machine + r.cats.labor))} × (machine + labour) + ${pct(r.ovMat / Math.max(1e-9, r.cats.material + r.cats.purchased + r.cats.subcontract))} × (material + bought + subcontract)</span></td><td class="num">${eur(r.overhead)}</td></tr>
+        <tr class="tot"><td>${t('costPrice')}</td><td class="num">${eur(r.cost)}</td></tr>
+        <tr><td>${t('contingencyL')} <span class="formula">${pct(P.contingency)} × cost</span></td><td class="num">${eur(r.contingency)}</td></tr>
+        <tr><td>${t('marginL')} <span class="formula">${pct(P.margin)} × (cost + contingency)</span></td><td class="num">${eur(r.margin)}</td></tr>
+        <tr class="tot"><td>${t('sellPrice')}</td><td class="num">${eur(r.price)}</td></tr></tbody></table></div></div>
+    </div>
+    <div class="grid g-2">
+      <div class="card"><h3>${t('ladder')}</h3><div id="ladderChart" class="chart"></div>
+        <div class="tbl-wrap" style="margin-top:10px"><table class="t"><thead><tr><th class="num">Q</th><th class="num">${t('unitCost')}</th><th class="num">${t('unitPrice')}</th><th class="num">${t('total')}</th><th>${t('conf')}</th></tr></thead><tbody>
+        ${lad.map(x => `<tr><td class="num">${x.Q}</td><td class="num">${eur(x.cost)}</td><td class="num">${eur(x.price)}</td><td class="num">${eur(x.total, 0)}</td><td><span class="conf ${x.conf}">${x.conf}</span></td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><h3>${t('alerts')}</h3>${alerts.length ? alerts.map(a => `<div class="alert ${a.lvl}"><span>${esc(a.msg)}</span></div>`).join('') : `<p class="muted">${t('noAlerts')}</p>`}</div>
+    </div>
+    <div class="card"><h3>${t('items')}</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>${t('item')}</th><th>${t('type')}</th><th class="num">${t('perAssy')}</th><th class="num">${t('unitC')}</th><th class="num">${t('ext')}</th></tr></thead><tbody>${items}</tbody></table></div></div>
+    <div class="card"><details ${S.expert ? 'open' : ''}><summary>${t('details')}</summary><div class="tbl-wrap" style="margin-top:10px"><table class="t"><thead><tr><th></th><th>${t('line')}</th><th>Cat.</th><th>${t('formula')}</th><th class="num">${t('amount')}</th><th class="num">${t('share')}</th></tr></thead><tbody>${detail}</tbody></table></div></details></div>
+    <textarea class="code" id="tsvBox" hidden readonly></textarea>
+  </div>`;
+}
+function dedupe(a) { const s = new Set(); return a.filter(x => s.has(x.msg) ? false : s.add(x.msg)).sort((x, y) => ({ error: 0, warn: 1, info: 2 }[x.lvl] - { error: 0, warn: 1, info: 2 }[y.lvl])); }
+
+/* ---------- charts (inline SVG) ---------- */
+function drawCharts() {
+  if (S.tab === 'results') {
+    const lad = Engine.ladder(S.project, S.rules, S.project.qtys);
+    const el = $('#ladderChart'); if (!el) return;
+    const W = 520, H = 220, pl = 64, pb = 28, pt = 12, pr = 12;
+    const max = Math.max(...lad.map(x => x.price)) * 1.08, bw = (W - pl - pr) / lad.length;
+    const y = vv => pt + (H - pt - pb) * (1 - vv / max);
+    const ticks = niceTicks(0, max, 4);
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t('ladder')}">`;
+    ticks.forEach(tk => s += `<line class="axis" x1="${pl}" x2="${W - pr}" y1="${y(tk)}" y2="${y(tk)}" stroke-dasharray="2 3"/><text x="${pl - 6}" y="${y(tk) + 4}" text-anchor="end">${fnum(tk, 0)}</text>`);
+    lad.forEach((x, i) => { const cx = pl + i * bw + bw * 0.2, w = bw * 0.6;
+      s += `<rect x="${cx}" y="${y(x.cost)}" width="${w}" height="${y(0) - y(x.cost)}" fill="var(--accent)" rx="2"/>`;
+      s += `<rect x="${cx}" y="${y(x.price)}" width="${w}" height="${y(x.cost) - y(x.price)}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1" rx="2"/>`;
+      s += `<text x="${cx + w / 2}" y="${y(x.price) - 4}" text-anchor="middle">${fnum(x.price, 0)}</text><text x="${cx + w / 2}" y="${H - 8}" text-anchor="middle">Q ${x.Q}</text>`; });
+    s += `<line class="axis" x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}"/></svg><div class="hint">■ ${t('costPrice')} · □ ${t('sellPrice')} (€ / unit)</div>`;
+    el.innerHTML = s;
+  }
+  if (S.tab === 'compare') {
+    const el = $('#cmpChart'); if (!el || !S._cmp) return;
+    const c = S._cmp, W = 640, H = 300, pl = 70, pb = 34, pt = 14, pr = 16;
+    const all = c.series.flatMap(s => s.pts.map(p => p.cost));
+    const ymin = Math.min(...all) * 0.8, ymax = Math.max(...all) * 1.15;
+    const lx = q => pl + (W - pl - pr) * Math.log10(q) / 3, ly = vv => pt + (H - pt - pb) * (1 - (Math.log10(vv) - Math.log10(ymin)) / (Math.log10(ymax) - Math.log10(ymin)));
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t('cmpTitle')}">`;
+    [1, 10, 100, 1000].forEach(q => s += `<line class="axis" x1="${lx(q)}" x2="${lx(q)}" y1="${pt}" y2="${H - pb}" stroke-dasharray="2 3"/><text x="${lx(q)}" y="${H - 12}" text-anchor="middle">${q}</text>`);
+    logTicks(ymin, ymax).forEach(v => s += `<line class="axis" x1="${pl}" x2="${W - pr}" y1="${ly(v)}" y2="${ly(v)}" stroke-dasharray="2 3"/><text x="${pl - 6}" y="${ly(v) + 4}" text-anchor="end">${fnum(v, 0)} €</text>`);
+    const cols = ['var(--c-machine)', 'var(--c-material)'];
+    c.series.forEach((se, i) => {
+      s += `<polyline fill="none" stroke="${cols[i]}" stroke-width="2.5" points="${se.pts.map(p => `${lx(p.q)},${ly(p.cost)}`).join(' ')}"/>`;
+      se.pts.forEach(p => s += `<circle cx="${lx(p.q)}" cy="${ly(p.cost)}" r="3" fill="${cols[i]}"/>`);
+      const last = se.pts.at(-1); s += `<text x="${lx(last.q) - 4}" y="${ly(last.cost) - 8}" text-anchor="end" style="fill:${cols[i]};font-weight:600">${t(se.process)}</text>`;
+    });
+    if (c.cross) s += `<line x1="${lx(c.cross)}" x2="${lx(c.cross)}" y1="${pt}" y2="${H - pb}" stroke="var(--ink)" stroke-width="1.5"/><text x="${lx(c.cross) + 4}" y="${pt + 12}" style="fill:var(--ink)">Q ≈ ${c.cross}</text>`;
+    s += `<text x="${W - pr}" y="${H - 1}" text-anchor="end">Q (log)</text></svg>`;
+    el.innerHTML = s;
+  }
+}
+function niceTicks(a, b, n) { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const err = (b - a) / n / st; const step = st * (err >= 5 ? 10 : err >= 2 ? 5 : err >= 1 ? 2 : 1); const out = []; for (let x = Math.ceil(a / step) * step; x <= b; x += step) out.push(x); return out; }
+function logTicks(a, b) { const out = []; for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= a && v <= b) out.push(v); } return out; }
+
+/* ---------- Compare ---------- */
+function viewCompare() {
+  const made = S.res.nodes.filter(n => n.type === 'made');
+  if (!made.length) return `<div class="card"><p>${t('noAlerts')}</p></div>`;
+  if (!S.cmpNode || !made.find(n => n.id === S.cmpNode)) S.cmpNode = (made.find(n => n.process === 'lpbf') || made[0]).id;
+  const c = Engine.compareProcesses(S.project, S.rules, S.cmpNode); S._cmp = c;
+  const node = findNode(S.cmpNode);
+  let verdict;
+  if (c.cross) verdict = `<strong>${t('cross')}: Q ≈ ${c.cross}</strong> — ${t(c.series[0].pts[0].cost < c.series[1].pts[0].cost ? c.series[0].process : c.series[1].process)} ↔ ${t(c.series[0].pts.at(-1).cost < c.series[1].pts.at(-1).cost ? c.series[0].process : c.series[1].process)}`;
+  else { const win = c.series[0].pts.at(-1).cost < c.series[1].pts.at(-1).cost ? c.series[0] : c.series[1]; verdict = `${t('noCross')} <strong>${t(win.process)}</strong> ${t('cheaper')}`; }
+  const bad = c.series.filter(s => s.pts.some(p => !p.ok)).map(s => t(s.process));
+  return `<div class="grid"><div class="card"><div class="card-head"><h2>${t('cmpTitle')}</h2>
+    <div class="field" style="min-width:240px"><label for="cmpSel">${t('cmpPart')}</label><div class="in"><select id="cmpSel" data-act="cmpsel">${made.map(n => `<option value="${n.id}" ${n.id === S.cmpNode ? 'selected' : ''}>${esc(n.ref)} · ${esc(n.name)}</option>`).join('')}</select></div></div></div>
+    <p class="note">${t('cmpNote')} ${esc(node.material)}, ${fnum(node.geom.volume, 1)} cm³, ${node.geom.x}×${node.geom.y}×${node.geom.z} mm.</p>
+    <p>${verdict}</p>${bad.length ? `<div class="alert warn">${bad.join(', ')}: geometry or material not valid for this process — see alerts.</div>` : ''}
+    <div id="cmpChart" class="chart"></div>
+    <div class="tbl-wrap" style="margin-top:10px"><table class="t"><thead><tr><th class="num">Q</th>${c.series.map(s => `<th class="num">${t(s.process)}</th>`).join('')}</tr></thead><tbody>
+      ${c.qs.map((q, i) => `<tr><td class="num">${q}</td>${c.series.map(s => `<td class="num">${eur(s.pts[i].cost)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  </div></div>`;
+}
+
+/* ---------- ECO ---------- */
+function viewEco() {
+  const E = S.eco;
+  if (!S.baseline) return `<div class="card"><h2>${t('ecoTitle')}</h2><p class="note" style="margin:8px 0 14px">${t('ecoNote')}</p><button class="btn primary" data-act="base">${t('setBase')}</button></div>`;
+  const A = Engine.compute(S.baseline.project, S.baseline.rules, S.project.Q), B = S.res;
+  const dU = B.cost - A.cost;
+  const L = S.rules.labor, cf = S.rules.countries[S.project.country].labor_factor;
+  const nrcRows = [
+    ['reprog', `${fnum(+E.reprog_h || 0, 1)} h × ${fnum(L.programmer.rate * cf)} €/h`, (+E.reprog_h || 0) * L.programmer.rate * cf],
+    ['newFix', '', +E.fixture || 0], ['requal', '', +E.requal || 0],
+    ['docs', `${fnum(+E.docs_h || 0, 1)} h × ${fnum(L.inspector.rate * cf)} €/h`, (+E.docs_h || 0) * L.inspector.rate * cf],
+    ['scrapStock', `${fnum(+E.scrap_units || 0, 0)} × ${eur(A.cost)}`, (+E.scrap_units || 0) * A.cost]];
+  const nrc = nrcRows.reduce((a, r) => a + r[2], 0);
+  const rec = dU * (+E.rem || 0), impact = rec + nrc;
+  const payback = dU < 0 ? Math.ceil(nrc / -dU) : null;
+  const ids = new Set([...A.nodes.map(n => n.id), ...B.nodes.map(n => n.id)]);
+  const itemRows = [...ids].map(id => { const a = A.nodes.find(n => n.id === id), b = B.nodes.find(n => n.id === id); const x = b || a;
+    const ca = a ? a.unitCost * a.mult : 0, cb = b ? b.unitCost * b.mult : 0; if (Math.abs(cb - ca) < 0.005 && a && b) return '';
+    return `<tr><td style="padding-left:${8 + x.depth * 16}px">${esc(x.ref)} · ${esc(x.name)}${!a ? ' (new)' : !b ? ' (removed)' : ''}</td><td class="num">${eur(ca)}</td><td class="num">${eur(cb)}</td><td class="num">${eur(cb - ca)}</td></tr>`; }).join('');
+  const catRows = Engine.CATS.filter(c => A.cats[c] || B.cats[c]).map(c => `<tr><td>${t('cat_' + c)}</td><td class="num">${eur(A.cats[c])}</td><td class="num">${eur(B.cats[c])}</td><td class="num">${eur(B.cats[c] - A.cats[c])}</td></tr>`).join('');
+  return `<div class="grid">
+    <div class="card"><div class="card-head"><h2>${t('ecoTitle')}</h2><div class="btns"><button class="btn sm" data-act="base">${t('setBase')}</button><button class="btn sm danger" data-act="clearbase">${t('clearBase')}</button></div></div>
+      <p class="note">${t('ecoNote')} <span class="mono">A: ${esc(S.baseline.date)}</span></p></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">${t('dRec')}</div><div class="v">${eur(dU)}</div><div class="s">${t('perUnit')} · ${eur(A.cost)} → ${eur(B.cost)}</div></div>
+      <div class="kpi"><div class="k">${t('nrc')}</div><div class="v">${eur(nrc, 0)}</div></div>
+      <div class="kpi"><div class="k">${t('impact')}</div><div class="v">${eur(impact, 0)}</div><div class="s">${fnum(+E.rem || 0, 0)} u × ${eur(dU)} + ${eur(nrc, 0)}</div></div>
+      <div class="kpi"><div class="k">${t('payback')}</div><div class="v">${payback ? fnum(payback, 0) + ' u' : '—'}</div></div>
+    </div>
+    <div class="grid g-2">
+      <div class="card"><h3>${t('nrc')}</h3><div class="fields">
+        ${fld(t('remVol'), 'eco', 'rem', E.rem, { u: 'pcs' })}${fld(t('reprog'), 'eco', 'reprog_h', E.reprog_h, { u: 'h' })}${fld(t('newFix'), 'eco', 'fixture', E.fixture, { u: '€' })}
+        ${fld(t('requal'), 'eco', 'requal', E.requal, { u: '€' })}${fld(t('docs'), 'eco', 'docs_h', E.docs_h, { u: 'h' })}${fld(t('scrapStock'), 'eco', 'scrap_units', E.scrap_units, { u: 'pcs' })}</div>
+        <div class="tbl-wrap" style="margin-top:12px"><table class="t"><tbody>${nrcRows.map(r => `<tr><td>${t(r[0])} <span class="formula">${r[1]}</span></td><td class="num">${eur(r[2])}</td></tr>`).join('')}<tr class="tot"><td>${t('nrc')}</td><td class="num">${eur(nrc)}</td></tr></tbody></table></div></div>
+      <div class="card"><h3>${t('breakdown')} (Q ${S.project.Q})</h3><div class="tbl-wrap"><table class="t"><thead><tr><th></th><th class="num">${t('vA')}</th><th class="num">${t('vB')}</th><th class="num">${t('delta')}</th></tr></thead><tbody>${catRows}
+        <tr class="tot"><td>${t('costPrice')}</td><td class="num">${eur(A.cost)}</td><td class="num">${eur(B.cost)}</td><td class="num">${eur(dU)}</td></tr></tbody></table></div>
+        <h3 style="margin-top:14px">${t('items')}</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>${t('item')}</th><th class="num">${t('vA')}</th><th class="num">${t('vB')}</th><th class="num">${t('delta')}</th></tr></thead><tbody>${itemRows || `<tr><td colspan="4" class="muted">—</td></tr>`}</tbody></table></div></div>
+    </div></div>`;
+}
+
+/* ---------- History ---------- */
+function viewHistory() {
+  if (!S.history.length) return `<div class="card"><h2>${t('histTitle')}</h2><p class="muted" style="margin-top:8px">${t('histEmpty')}</p></div>`;
+  return `<div class="card"><h2>${t('histTitle')}</h2><div class="tbl-wrap" style="margin-top:10px"><table class="t"><thead><tr><th>${t('date')}</th><th>${t('projName')}</th><th class="num">Q</th><th class="num">${t('unitPrice')}</th><th>rules</th><th></th></tr></thead><tbody>
+    ${S.history.map((h, i) => `<tr><td class="mono small">${esc(h.date)}</td><td>${esc(h.name)}</td><td class="num">${h.Q}</td><td class="num">${eur(h.price)}</td><td class="mono small">v${esc(h.rulesVersion)}</td>
+      <td><div class="btns"><button class="btn sm" data-act="hload" data-v="${i}">${t('load')}</button><button class="btn sm" data-act="hdup" data-v="${i}">${t('duplicate')}</button><button class="btn sm danger" data-act="hdel" data-v="${i}">${t('del')}</button></div></td></tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+
+/* ---------- Rules editor ---------- */
+const RULE_SECTIONS = ['countries', 'labor', 'machines', 'materials', 'machining', 'am_lpbf', 'heat_treatments', 'surface_treatments', 'inspection', 'ndt', 'assembly', 'logistics', 'certification', 'pricing'];
+function isParamSection(sec) { const o = S.rules[sec]; return Object.values(o).every(x => x && typeof x === 'object' && 'v' in x); }
+function viewRules() {
+  const R = S.rules, sec = S.ruleSec, data = R[sec];
+  let table;
+  const confSel = (path, c) => `<select id="r-${path.replace(/\W/g, '_')}-c" data-scope="rule" data-k="${path}.c" data-t="str">${['A', 'B', 'C'].map(x => `<option ${x === c ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  if (isParamSection(sec)) {
+    table = `<table class="t"><thead><tr><th>${t('key')}</th><th>${t('value')}</th><th>${t('unit')}</th><th>${t('conf')}</th><th>${t('source')}</th></tr></thead><tbody>` +
+      Object.entries(data).map(([k, p]) => {
+        const path = `${sec}.${k}`, idb = `id="r-${path.replace(/\W/g, '_')}"`;
+        let ctl;
+        if (Array.isArray(p.v)) ctl = `<input ${idb} data-scope="rule" data-k="${path}.v" data-t="arr" value="${esc(p.v.join(' / '))}">`;
+        else if (typeof p.v === 'object') ctl = `<input ${idb} data-scope="rule" data-k="${path}.v" data-t="map" value="${esc(Object.entries(p.v).map(([a, b]) => `${a}=${b}`).join('; '))}">`;
+        else ctl = `<input class="n" type="number" step="any" ${idb} data-scope="rule" data-k="${path}.v" data-t="num" value="${p.v}">`;
+        return `<tr><td class="mono small">${k}</td><td style="min-width:180px">${ctl}</td><td class="small muted">${esc(p.u || '')}</td><td>${confSel(path, p.c)}</td><td><input id="r-${path.replace(/\W/g, '_')}-src" data-scope="rule" data-k="${path}.src" data-t="str" value="${esc(p.src || '')}" style="min-width:220px"></td></tr>`;
+      }).join('') + '</tbody></table>';
+  } else {
+    const units = (R.meta.units || {})[sec] || {};
+    const cols = [...new Set(Object.values(data).flatMap(o => Object.keys(o)))].filter(k => !['name', 'c', 'src'].includes(k));
+    table = `<table class="t"><thead><tr><th>${t('key')}</th><th>${t('name')}</th>${cols.map(c => `<th>${c}${units[c] ? ` <span class="muted">(${units[c]})</span>` : ''}</th>`).join('')}<th>${t('conf')}</th><th>${t('source')}</th></tr></thead><tbody>` +
+      Object.entries(data).map(([k, o]) => `<tr><td class="mono small">${k}</td><td><input id="r-${sec}-${k}-name" data-scope="rule" data-k="${sec}.${k}.name" data-t="str" value="${esc(o.name)}" style="min-width:180px"></td>` +
+        cols.map(c => { const val = o[c], path = `${sec}.${k}.${c}`, id = `id="r-${path.replace(/\W/g, '_')}"`;
+          if (typeof val === 'boolean') return `<td><input type="checkbox" ${id} data-scope="rule" data-k="${path}" data-t="bool" ${val ? 'checked' : ''}></td>`;
+          if (typeof val === 'number') return `<td><input class="n" type="number" step="any" ${id} data-scope="rule" data-k="${path}" data-t="num" value="${val}"></td>`;
+          if (val == null) return '<td></td>';
+          return `<td><input ${id} data-scope="rule" data-k="${path}" data-t="str" value="${esc(val)}"></td>`; }).join('') +
+        `<td>${confSel(`${sec}.${k}`, o.c)}</td><td><input id="r-${sec}-${k}-src" data-scope="rule" data-k="${sec}.${k}.src" data-t="str" value="${esc(o.src || '')}" style="min-width:240px"></td></tr>`).join('') + '</tbody></table>';
+  }
+  return `<div class="grid"><div class="card"><div class="card-head"><h2>${t('rulesTitle')}</h2><div class="btns"><span class="badge">${esc(R.meta.name)} · v${esc(R.meta.version)} · ${esc(R.meta.date)}</span><button class="btn sm" data-act="bump">${t('bump')}</button><button class="btn sm danger" data-act="rreset">${t('reset')}</button></div></div>
+    <p class="note" style="margin-bottom:12px">${t('rulesNote')} ${esc(R.meta.notes)}</p>
+    <div class="pills">${RULE_SECTIONS.map(s => `<button data-act="rsec" data-v="${s}" aria-pressed="${s === sec}">${s.replace(/_/g, ' ')}</button>`).join('')}</div>
+    <div class="tbl-wrap">${table}</div></div>
+    <div class="card"><details><summary>JSON</summary><textarea class="code" id="rulesJson" spellcheck="false" style="min-height:240px">${esc(JSON.stringify(R, null, 2))}</textarea>
+      <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="copy" data-v="rulesJson">${t('copyJson')}</button><button class="btn sm primary" data-act="rjson">${t('applyJson')}</button></div></details></div></div>`;
+}
+
+/* ---------- CSV BOM ---------- */
+function bomToCsv() {
+  const rows = ['level;ref;name;type;qty;process;material;volume_cm3;x;y;z;surface_cm2;complexity;tolerance;price'];
+  (function walk(n, l) { const g = n.geom || {}; rows.push([l, n.ref, n.name, n.type, n.qty, n.process || '', n.material || '', g.volume ?? '', g.x ?? '', g.y ?? '', g.z ?? '', g.surface ?? '', n.complexity ?? '', n.tol || '', n.price ?? ''].join(';')); (n.children || []).forEach(c => walk(c, l + 1)); })(S.project.root, 0);
+  return rows.join('\n');
+}
+function csvToBom(txt) {
+  const lines = txt.trim().split(/\r?\n/).filter(Boolean); const sep = lines[0].includes(';') ? ';' : ',';
+  const head = lines[0].toLowerCase().split(sep).map(s => s.trim()); const hasHead = isNaN(+head[0]);
+  const idx = k => head.indexOf(k);
+  const get = (cols, k, i) => hasHead ? cols[idx(k)] : cols[i];
+  const stack = []; let root = null;
+  for (const ln of lines.slice(hasHead ? 1 : 0)) {
+    const c = ln.split(sep).map(s => s.trim()); const lvl = +get(c, 'level', 0) || 0;
+    const type = (get(c, 'type', 3) || 'made').toLowerCase(); const nn = newNode(['assembly', 'purchased', 'subcontracted'].includes(type) ? type : 'made');
+    nn.type = ['assembly', 'purchased', 'subcontracted'].includes(type) ? type : 'made';
+    Object.assign(nn, { ref: get(c, 'ref', 1) || nn.ref, name: get(c, 'name', 2) || nn.name, qty: +get(c, 'qty', 4) || 1 });
+    if (nn.type === 'made') { Object.assign(nn, { process: get(c, 'process', 5) || 'milling', material: get(c, 'material', 6) || '316L', complexity: +get(c, 'complexity', 12) || 2, tol: get(c, 'tolerance', 13) || 'standard' });
+      nn.geom = { volume: +get(c, 'volume_cm3', 7) || 0, x: +get(c, 'x', 8) || 0, y: +get(c, 'y', 9) || 0, z: +get(c, 'z', 10) || 0, surface: +get(c, 'surface_cm2', 11) || '' }; }
+    else nn.price = +get(c, 'price', 14) || 0;
+    if (lvl === 0) { root = nn; if (root.type !== 'assembly') { root.type = 'assembly'; root.children = []; root.assy = {}; } stack.length = 0; stack[0] = root; continue; }
+    const parent = stack[lvl - 1]; if (!parent) throw new Error('Level ' + lvl + ' has no parent: ' + ln);
+    if (parent.type !== 'assembly') { parent.type = 'assembly'; parent.children = []; parent.assy = {}; }
+    parent.children.push(nn); stack[lvl] = nn; stack.length = lvl + 1;
+  }
+  if (!root) throw new Error('No level-0 line');
+  return root;
+}
+
+/* ---------- CAD import (STL in pure JS, STEP via OpenCascade WASM) ---------- */
+function meshMetrics(pos, idx) {
+  let vol = 0, area = 0; const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
+  const n = idx ? idx.length : pos.length / 3;
+  for (let i = 0; i < n; i += 3) {
+    const a = (idx ? idx[i] : i) * 3, b = (idx ? idx[i + 1] : i + 1) * 3, c = (idx ? idx[i + 2] : i + 2) * 3;
+    const ax = pos[a], ay = pos[a + 1], az = pos[a + 2], bx = pos[b], by = pos[b + 1], bz = pos[b + 2], cx = pos[c], cy = pos[c + 1], cz = pos[c + 2];
+    vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; area += Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
+  }
+  return { vol: Math.abs(vol), area, bb: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]] };
+}
+function parseStl(buf) {
+  const dv = new DataView(buf), nTri = buf.byteLength > 84 ? dv.getUint32(80, true) : 0;
+  if (84 + nTri * 50 === buf.byteLength) { const pos = new Float32Array(nTri * 9); for (let i = 0; i < nTri; i++) for (let j = 0; j < 9; j++) pos[i * 9 + j] = dv.getFloat32(84 + i * 50 + 12 + j * 4, true); return meshMetrics(pos, null); }
+  const txt = new TextDecoder().decode(buf); const nums = []; const re = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g; let m; while ((m = re.exec(txt))) nums.push(+m[1], +m[2], +m[3]);
+  return meshMetrics(new Float32Array(nums), null);
+}
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
+let occtP = null;
+async function getOcct() {
+  if (occtP) return occtP;
+  occtP = (async () => {
+    const CDN = 'https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
+    if (!window.occtimportjs) { try { await loadScript('occt-import-js.js'); } catch (e) { await loadScript(CDN + 'occt-import-js.js'); } }
+    let wasm = null;
+    for (const u of ['occt-import-js.wasm', CDN + 'occt-import-js.wasm']) { try { const r = await fetch(u); if (r.ok) { wasm = await r.arrayBuffer(); break; } } catch (e) { } }
+    if (!wasm) throw new Error('STEP engine could not be downloaded here. Use STL, or open the tool from the local file.');
+    return window.occtimportjs({ wasmBinary: wasm });
+  })();
+  occtP.catch(() => occtP = null);
+  return occtP;
+}
+async function importCad(file, node) {
+  const buf = await file.arrayBuffer(); let m;
+  if (/\.stl$/i.test(file.name)) m = parseStl(buf);
+  else {
+    toast('Loading STEP engine…'); const occt = await getOcct();
+    const r = occt.ReadStepFile(new Uint8Array(buf), { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.001, angularDeflection: 0.3 });
+    if (!r.success || !r.meshes.length) throw new Error('The STEP file could not be read.');
+    let vol = 0, area = 0; const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (const me of r.meshes) { const pos = me.attributes.position.array, idx = me.index.array, mm = meshMetrics(pos, idx); vol += mm.vol; area += mm.area;
+      for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); } }
+    m = { vol, area, bb: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], parts: r.meshes.length };
+  }
+  const bb = m.bb.map(x => Math.round(x * 10) / 10).sort((a, b) => b - a);
+  node.geom = { volume: Math.round(m.vol / 10) / 100, x: bb[0], y: bb[1], z: bb[2], surface: Math.round(m.area / 100) };
+  toast(`${file.name}: ${fnum(node.geom.volume, 2)} cm³ · ${bb.join(' × ')} mm · ${node.geom.surface} cm²${m.parts > 1 ? ` · ${m.parts} solids summed` : ''}`);
+}
+
+/* ---------- exports ---------- */
+function resultsTable() {
+  const r = S.res, P = S.project, rows = [];
+  rows.push(['Should-cost quote', P.name], ['Date', new Date().toISOString().slice(0, 10)], ['Rules', `${S.rules.meta.name} v${S.rules.meta.version}`], ['Country', S.rules.countries[P.country].name], ['Quantity', P.Q], []);
+  rows.push(['Item', 'Operation', 'Line', 'Category', 'Formula', 'Unit €', 'Lot €', 'Lot qty', 'Qty per top', '€ per top unit', 'Confidence']);
+  r.lines.forEach(l => rows.push([`${l.ref} ${l.item}`.trim(), l.opLabel || '', l.label, l.cat, l.formula, +l.unit.toFixed(4), +l.lot.toFixed(2), +l.Qn.toFixed(2), +l.mult.toFixed(4), +l.perRoot.toFixed(4), l.c]));
+  rows.push([]); Engine.CATS.forEach(c => rows.push(['', '', '', c, '', '', '', '', '', +r.cats[c].toFixed(2)]));
+  rows.push(['', '', '', 'Direct cost', '', '', '', '', '', +r.direct.toFixed(2)], ['', '', '', 'Overheads', '', '', '', '', '', +r.overhead.toFixed(2)], ['', '', '', 'Cost price', '', '', '', '', '', +r.cost.toFixed(2)],
+    ['', '', '', 'Contingency', '', '', '', '', '', +r.contingency.toFixed(2)], ['', '', '', 'Margin', '', '', '', '', '', +r.margin.toFixed(2)], ['', '', '', 'Selling price / unit', '', '', '', '', '', +r.price.toFixed(2)], ['', '', '', 'Order total', '', '', '', '', '', +r.total.toFixed(2)]);
+  rows.push([]); rows.push(['Quantity ladder', 'Q', 'Unit cost', 'Unit price', 'Total']);
+  Engine.ladder(P, S.rules, P.qtys).forEach(x => rows.push(['', x.Q, +x.cost.toFixed(2), +x.price.toFixed(2), +x.total.toFixed(2)]));
+  return rows;
+}
+async function copyText(txt, boxId) {
+  try { await navigator.clipboard.writeText(txt); toast(t('copied')); }
+  catch (e) { const b = document.getElementById(boxId); if (b) { b.hidden = false; b.value = txt; b.focus(); b.select(); } toast(t('copyFail')); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('input', e => { const el = e.target; if (!el.dataset || !el.dataset.k) return; if (el.type === 'checkbox' || el.tagName === 'SELECT') return; applyBind(el); try { recalc(); } catch (err) { } });
+document.addEventListener('change', async e => {
+  const el = e.target, act = el.dataset.act;
+  if (el.dataset.k) { applyBind(el); return later(); }
+  if (act === 'moveto') { const n = findNode(S.sel), p = findParent(S.project.root, S.sel), dst = findNode(el.value); if (n && p && dst && dst !== p) { p.children = p.children.filter(c => c !== n); dst.children.push(n); } return later(); }
+  if (act === 'cmpsel') { S.cmpNode = el.value; return later(); }
+  if (act === 'cad' && el.files[0]) { const n = findNode(S.sel); try { await importCad(el.files[0], n); } catch (err) { toast(err.message || String(err)); } return later(); }
+});
+function later() { const id = document.activeElement && document.activeElement.id; setTimeout(() => { refresh(); if (id) { const x = document.getElementById(id); if (x) x.focus({ preventScroll: true }); } }, 0); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+  const act = b.dataset.act, val = b.dataset.v, P = S.project;
+  switch (act) {
+    case 'tab': S.tab = val; break;
+    case 'mode': S.expert = val === 'expert'; break;
+    case 'lang': S.lang = val; break;
+    case 'sel': S.sel = val; break;
+    case 'add': { let tgt = findNode(S.sel) || P.root; if (tgt.type !== 'assembly') tgt = findParent(P.root, tgt.id) || P.root; const nn = newNode(val); tgt.children.push(nn); S.sel = nn.id; break; }
+    case 'delnode': { const p = findParent(P.root, S.sel); if (p) { p.children = p.children.filter(c => c.id !== S.sel); S.sel = p.id; } break; }
+    case 'mv': { const p = findParent(P.root, S.sel); if (p) { const i = p.children.findIndex(c => c.id === S.sel), j = i + +val; if (j >= 0 && j < p.children.length) [p.children[i], p.children[j]] = [p.children[j], p.children[i]]; } break; }
+    case 'csvin': try { P.root = csvToBom($('#csvBox').value); S.sel = P.root.id; toast('BOM imported'); } catch (err) { toast(err.message); return; } break;
+    case 'copy': return copyText($('#' + val).value, val);
+    case 'save': S.history.unshift({ date: new Date().toISOString().slice(0, 16).replace('T', ' '), name: P.name, Q: P.Q, price: S.res.price, rulesVersion: S.rules.meta.version, project: clone(P) }); toast(t('saved')); break;
+    case 'hload': S.project = clone(S.history[+val].project); S.sel = S.project.root.id; S.tab = 'results'; break;
+    case 'hdup': S.project = clone(S.history[+val].project); S.project.name += ' (copy)'; S.sel = S.project.root.id; S.tab = 'define'; break;
+    case 'hdel': S.history.splice(+val, 1); break;
+    case 'tsv': return copyText(resultsTable().map(r => r.join('\t')).join('\n'), 'tsvBox');
+    case 'xlsx':
+      try { if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resultsTable()), 'Quote');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bomToCsv().split('\n').map(l => l.split(';'))), 'BOM');
+        XLSX.writeFile(wb, (P.name || 'quote').replace(/[^\w-]+/g, '_') + '.xlsx'); toast('Excel file generated — if nothing downloads here, use “' + t('copyTable') + '”');
+      } catch (err) { toast(err.message); } return;
+    case 'base': S.baseline = { project: clone(P), rules: clone(S.rules), date: new Date().toISOString().slice(0, 16).replace('T', ' ') }; break;
+    case 'clearbase': S.baseline = null; break;
+    case 'rsec': S.ruleSec = val; break;
+    case 'bump': { const p = S.rules.meta.version.split('.').map(Number); p[2]++; S.rules.meta.version = p.join('.'); S.rules.meta.date = new Date().toISOString().slice(0, 10); break; }
+    case 'rreset': S.rules = defaultRules(); break;
+    case 'rjson': try { S.rules = JSON.parse($('#rulesJson').value); } catch (err) { toast('JSON error: ' + err.message); return; } break;
+    default: return;
+  }
+  refresh();
+});
+/* drag & drop in the BOM tree (desktop); ↑ ↓ and “Move into” work everywhere */
+let dragId = null;
+document.addEventListener('dragstart', e => { const n = e.target.closest && e.target.closest('.tn'); if (n) { dragId = n.dataset.v; e.dataTransfer.effectAllowed = 'move'; } });
+document.addEventListener('dragover', e => { const n = e.target.closest && e.target.closest('.tn'); if (n && dragId) { e.preventDefault(); document.querySelectorAll('.tn.drop').forEach(x => x.classList.remove('drop')); n.classList.add('drop'); } });
+document.addEventListener('drop', e => {
+  const n = e.target.closest && e.target.closest('.tn'); if (!n || !dragId) return; e.preventDefault();
+  const src = findNode(dragId), dst = findNode(n.dataset.v), sp = findParent(S.project.root, dragId);
+  if (src && dst && sp && src !== dst && !isAncestor(src, dst.id)) {
+    sp.children = sp.children.filter(c => c !== src);
+    if (dst.type === 'assembly') dst.children.push(src);
+    else { const dp = findParent(S.project.root, dst.id); dp.children.splice(dp.children.indexOf(dst), 0, src); }
+  }
+  dragId = null; refresh();
+});
+document.addEventListener('dragend', () => { dragId = null; document.querySelectorAll('.tn.drop').forEach(x => x.classList.remove('drop')); });
+
+/* ---------- boot ---------- */
+if (!restore()) { S.rules = defaultRules(); S.project = sampleProject(); }
+S.sel = S.sel || S.project.root.id;
+refresh();
+</script>
