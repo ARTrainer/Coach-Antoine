@@ -132,6 +132,16 @@ details summary{cursor:pointer;font-weight:500}
 @media (max-width:600px){.live{margin-left:0;width:100%;justify-content:space-between}header.top{position:static}}
 .chart{max-width:760px}
 table.t td.opc{min-width:190px}
+.viz{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.viz.one{grid-template-columns:minmax(0,1fr)}
+@media (max-width:700px){.viz{grid-template-columns:minmax(0,1fr)}}
+.v3{position:relative;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);height:300px;overflow:hidden}
+.v3 canvas{display:block;width:100%!important;height:100%!important;touch-action:none;cursor:grab}
+.v3 .v3cap{position:absolute;left:8px;bottom:6px;right:8px;font-family:var(--f-mono);font-size:.74rem;color:var(--muted);pointer-events:none;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.v3 .v3msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.85rem;padding:12px;text-align:center}
+.v3 .v3tag{position:absolute;left:8px;top:6px;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.nest{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.nest svg{display:block;width:100%;max-width:300px;margin:0 auto}
 @media (prefers-reduced-motion:no-preference){.btn,.tn{transition:background .12s,border-color .12s}}
 </style>
 
@@ -530,6 +540,7 @@ const Engine = (() => {
       if (!(g.volume > 0 && g.x > 0 && g.y > 0 && g.z > 0)) out.alerts.push({ lvl: 'error', msg: `${node.name}: volume and bounding box are required.` });
       else if (!mat) out.alerts.push({ lvl: 'error', msg: `${node.name}: unknown material ${node.material}.` });
       else {
+        if (Math.max(g.x, g.y, g.z) > 2000) out.alerts.push({ lvl: 'warn', msg: `${node.name}: bounding box over 2 m — check the CAD units (mm expected).` });
         if (g.volume * 1000 > g.x * g.y * g.z * 1.001) out.alerts.push({ lvl: 'error', msg: `${node.name}: volume is larger than the bounding box — check the units.` });
         let S = +g.surface;
         if (!(S > 0)) { S = estSurface(g.volume); out.alerts.push({ lvl: 'info', msg: `${node.name}: surface area estimated at ${n(S, 0)} cm² (enter it or import a CAD file).` }); }
@@ -671,7 +682,7 @@ const I18N = {
     histTitle: 'Saved quotes', histEmpty: 'No saved quotes yet. Use “Save quote” in Results.', load: 'Open', date: 'Date',
     rulesTitle: 'Rules & libraries', rulesNote: 'Every value carries a unit, a confidence level and a source. Edits apply immediately. Bump the version before sharing.', bump: 'Bump version', reset: 'Reset to defaults', copyJson: 'Copy JSON', applyJson: 'Apply pasted JSON',
     key: 'Key', value: 'Value', unit: 'Unit', source: 'Source', name: 'Name', csvHint: 'Columns: level;ref;name;type;qty;process;material;volume_cm3;x;y;z;surface_cm2;complexity;tolerance;price — level 0 is the top assembly.',
-    massL: 'Mass per unit', apply: 'Apply', cancel: 'Cancel', saved: 'Quote saved', copied: 'Copied — paste into Excel', copyFail: 'Copy blocked — select the text below and copy it', example: 'Example data',
+    massL: 'Mass per unit', view3d: '3D view', madeParts: 'made parts', nestT: 'Build plate nesting', bboxOnly: 'Bounding box (no CAD file)', fill: 'fill', dragHint: 'drag to rotate · wheel to zoom · double-click to auto-rotate', buildOf: 'build', partsOnPlate: 'parts on this plate', maxPlate: 'max per plate', v3fail: '3D viewer unavailable here (3D library blocked).', apply: 'Apply', cancel: 'Cancel', saved: 'Quote saved', copied: 'Copied — paste into Excel', copyFail: 'Copy blocked — select the text below and copy it', example: 'Example data',
   },
   fr: {
     simple: 'Simple', expert: 'Expert', unitPrice: 'Prix unitaire', unitCost: 'Coût unitaire', atQ: 'à Q', conf: 'Confiance',
@@ -699,7 +710,7 @@ const I18N = {
     histTitle: 'Devis enregistrés', histEmpty: 'Aucun devis enregistré. Utilisez « Enregistrer » dans Résultats.', load: 'Ouvrir', date: 'Date',
     rulesTitle: 'Règles & bibliothèques', rulesNote: 'Chaque valeur porte une unité, un niveau de confiance et une source. Les modifications s’appliquent immédiatement. Incrémentez la version avant de partager.', bump: 'Nouvelle version', reset: 'Valeurs par défaut', copyJson: 'Copier le JSON', applyJson: 'Appliquer le JSON collé',
     key: 'Clé', value: 'Valeur', unit: 'Unité', source: 'Source', name: 'Nom', csvHint: 'Colonnes : niveau;ref;nom;type;qte;procede;matiere;volume_cm3;x;y;z;surface_cm2;complexite;tolerance;prix — niveau 0 = assemblage de tête.',
-    massL: 'Masse unitaire', apply: 'Appliquer', cancel: 'Annuler', saved: 'Devis enregistré', copied: 'Copié — collez dans Excel', copyFail: 'Copie bloquée — sélectionnez le texte ci-dessous', example: "Données d'exemple",
+    massL: 'Masse unitaire', view3d: 'Vue 3D', madeParts: 'pièces fabriquées', nestT: 'Placement sur le plateau', bboxOnly: 'Boîte englobante (pas de fichier CAO)', fill: 'remplissage', dragHint: 'glisser pour tourner · molette pour zoomer · double-clic : rotation auto', buildOf: 'fabrication', partsOnPlate: 'pièces sur ce plateau', maxPlate: 'max par plateau', v3fail: 'Vue 3D indisponible ici (bibliothèque 3D bloquée).', apply: 'Appliquer', cancel: 'Annuler', saved: 'Devis enregistré', copied: 'Copié — collez dans Excel', copyFail: 'Copie bloquée — sélectionnez le texte ci-dessous', example: "Données d'exemple",
   }
 };
 const OPS_FR = { 'Raw stock': 'Brut', 'Milling': 'Fraisage', 'Turning': 'Tournage', 'Deburr & clean': 'Ébavurage & nettoyage', 'Build preparation': 'Préparation fabrication', 'LPBF build': 'Fabrication LPBF', 'Powder': 'Poudre',
@@ -775,6 +786,7 @@ function render() {
   const f = { define: viewDefine, routing: viewRouting, results: viewResults, compare: viewCompare, eco: viewEco, history: viewHistory, rules: viewRules }[S.tab];
   $('#main').innerHTML = f();
   if (S.tab === 'results' || S.tab === 'compare') drawCharts();
+  if (document.getElementById('viewer3d')) mountViewer(findNode(S.sel));
 }
 
 /* ---------- form helpers ---------- */
@@ -853,12 +865,14 @@ function nodeEditor(n) {
       ${fld(t('volume'), 'node', 'geom.volume', g.volume, { ...o, u: 'cm³' })}
       ${fld(t('bbox') + ' X', 'node', 'geom.x', g.x, { ...o, u: 'mm' })}${fld('Y', 'node', 'geom.y', g.y, { ...o, u: 'mm' })}${fld('Z', 'node', 'geom.z', g.z, { ...o, u: 'mm' })}
       ${fld(t('surface'), 'node', 'geom.surface', g.surface, { ...o, u: 'cm²', ph: 'auto' })}
+      <div class="field wide"><div class="viz ${n.process === 'lpbf' ? '' : 'one'}"><div class="v3" id="viewer3d"><span class="v3tag">${t('view3d')}</span><div class="v3msg">…</div><div class="v3cap"></div></div>${n.process === 'lpbf' ? nestHtml(n.id) : ''}</div></div>
       <div class="field wide"><label for="cadFile">${t('importCad')}</label><div class="in"><input type="file" id="cadFile" accept=".step,.stp,.stl" data-act="cad"></div><span class="hint">${t('cadHint')}</span></div>
     </div>`;
   } else if (n.type === 'purchased' || n.type === 'subcontracted') {
     h += `<div class="fields" style="margin-top:10px">${fld(t('price'), 'node', 'price', n.price, { ...o, u: '€' })}${fld(t('lotFee'), 'node', 'lot_fee', n.lot_fee, { ...o, u: '€' })}${fld(t('mass'), 'node', 'mass', n.mass, { ...o, u: 'kg' })}</div>`;
   } else {
     const a = n.assy || {};
+    h += `<div class="viz one"><div class="v3" id="viewer3d"><span class="v3tag">${t('view3d')}</span><div class="v3msg">…</div><div class="v3cap"></div></div></div>`;
     h += `<div class="section-t">${t('assyOps')}</div><div class="fields">
       ${fld(t('fasteners'), 'node', 'assy.fasteners', a.fasteners, o)}${fld(t('torque'), 'node', 'assy.torque', a.torque, { ...o, type: 'bool' })}
       ${fld(t('weldMm'), 'node', 'assy.weld_mm', a.weld_mm, { ...o, u: 'mm' })}
@@ -943,6 +957,7 @@ function viewRouting() {
     }).join('');
     return `<div class="card"><div class="card-head"><h3>${esc(n.ref)} · ${esc(n.name)}</h3><span class="mono">${eur(n.ownCost)} / u</span></div>
       <div class="chips" style="margin-bottom:10px">${chips.filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+      ${n.process === 'lpbf' ? `<div style="max-width:340px;margin-bottom:10px">${nestHtml(n.id)}</div>` : ''}
       <div class="tbl-wrap"><table class="t"><thead><tr><th>${t('on')}</th><th>${t('op')}</th><th>${t('resource')}</th><th class="num">${t('setupH')}</th><th class="num">${t('unitMin')}</th><th class="num">${t('progH')}</th><th>${t('sub')}</th><th class="num">${t('subUnit')}</th><th class="num">${t('subLot')}</th><th class="num">${t('costU')}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }).join('');
   return `<div class="grid"><p class="note">${t('routingNote')}</p>${cards}</div>`;
@@ -1186,9 +1201,9 @@ function meshMetrics(pos, idx) {
 }
 function parseStl(buf) {
   const dv = new DataView(buf), nTri = buf.byteLength > 84 ? dv.getUint32(80, true) : 0;
-  if (84 + nTri * 50 === buf.byteLength) { const pos = new Float32Array(nTri * 9); for (let i = 0; i < nTri; i++) for (let j = 0; j < 9; j++) pos[i * 9 + j] = dv.getFloat32(84 + i * 50 + 12 + j * 4, true); return meshMetrics(pos, null); }
+  if (84 + nTri * 50 === buf.byteLength) { const pos = new Float32Array(nTri * 9); for (let i = 0; i < nTri; i++) for (let j = 0; j < 9; j++) pos[i * 9 + j] = dv.getFloat32(84 + i * 50 + 12 + j * 4, true); return { ...meshMetrics(pos, null), pos }; }
   const txt = new TextDecoder().decode(buf); const nums = []; const re = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g; let m; while ((m = re.exec(txt))) nums.push(+m[1], +m[2], +m[3]);
-  return meshMetrics(new Float32Array(nums), null);
+  const pos = new Float32Array(nums); return { ...meshMetrics(pos, null), pos };
 }
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
 let occtP = null;
@@ -1207,7 +1222,7 @@ async function getOcct() {
 }
 async function importCad(file, node) {
   const buf = await file.arrayBuffer(); let m;
-  if (/\.stl$/i.test(file.name)) m = parseStl(buf);
+  if (/\.stl$/i.test(file.name)) { m = parseStl(buf); MESH.set(node.id, { parts: [{ pos: m.pos, idx: null }], name: file.name, stamp: Date.now() }); }
   else {
     toast('Loading STEP engine…'); const occt = await getOcct();
     const r = occt.ReadStepFile(new Uint8Array(buf), { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.001, angularDeflection: 0.3 });
@@ -1216,10 +1231,124 @@ async function importCad(file, node) {
     for (const me of r.meshes) { const pos = me.attributes.position.array, idx = me.index.array, mm = meshMetrics(pos, idx); vol += mm.vol; area += mm.area;
       for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); } }
     m = { vol, area, bb: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], parts: r.meshes.length };
+    MESH.set(node.id, { parts: r.meshes.map(me => ({ pos: new Float32Array(me.attributes.position.array), idx: new Uint32Array(me.index.array) })), name: file.name, stamp: Date.now() });
   }
   const bb = m.bb.map(x => Math.round(x * 10) / 10).sort((a, b) => b - a);
   node.geom = { volume: Math.round(m.vol / 10) / 100, x: bb[0], y: bb[1], z: bb[2], surface: Math.round(m.area / 100) };
   toast(`${file.name}: ${fnum(node.geom.volume, 2)} cm³ · ${bb.join(' × ')} mm · ${node.geom.surface} cm²${m.parts > 1 ? ` · ${m.parts} solids summed` : ''}`);
+}
+
+/* ---------- automatic visualisation: 3D part view + LPBF plate nesting ---------- */
+const MESH = new Map();   // imported meshes, kept for this session only (not saved)
+let V3 = null;
+const MAT_COLOR = { '316L': 0xa3acb6, '17-4PH': 0x97a1ab, 'Ti6Al4V': 0x96a3c2, 'IN718': 0xb0a58c, 'AlSi10Mg': 0xd0d5da, 'Al6082': 0xd0d5da, 'S355': 0x7c8288 };
+async function getThree() { if (!window.THREE) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); return window.THREE; }
+function v3Init(T) {
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.1, 1e6);
+  scene.add(new T.HemisphereLight(0xffffff, 0x506070, 0.85));
+  const d1 = new T.DirectionalLight(0xffffff, 0.75); d1.position.set(1, 2, 3); scene.add(d1);
+  const d2 = new T.DirectionalLight(0xffffff, 0.3); d2.position.set(-2, -1, -2); scene.add(d2);
+  V3 = { T, r, scene, cam, group: null, rx: -0.55, ry: 0.65, auto: true, dist: 100, key: '', raf: 0, drag: null };
+  const el = r.domElement;
+  el.addEventListener('pointerdown', e => { V3.drag = { x: e.clientX, y: e.clientY }; V3.auto = false; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
+  el.addEventListener('pointermove', e => { if (!V3.drag) return; V3.ry += (e.clientX - V3.drag.x) * 0.01; V3.rx += (e.clientY - V3.drag.y) * 0.01; V3.drag = { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointerup', () => { V3.drag = null; el.style.cursor = 'grab'; });
+  el.addEventListener('wheel', e => { e.preventDefault(); V3.dist *= e.deltaY > 0 ? 1.1 : 0.9; }, { passive: false });
+  el.addEventListener('dblclick', () => { V3.auto = true; });
+}
+function v3Loop() {
+  cancelAnimationFrame(V3.raf);
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick = () => {
+    if (!V3.r.domElement.isConnected) return;
+    if (V3.auto && !reduce) V3.ry += 0.006;
+    if (V3.group) { if (V3.multi) { V3.group.rotation.set(V3.rx, 0, 0); V3.group.children.forEach(c => c.rotation.y = V3.ry); } else V3.group.rotation.set(V3.rx, V3.ry, 0); }
+    V3.cam.position.set(0, 0, V3.dist); V3.cam.lookAt(0, 0, 0);
+    V3.r.render(V3.scene, V3.cam);
+    V3.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function v3Item(T, node, accent) {
+  const g = node.geom || {}, mesh = MESH.get(node.id), inner = new T.Group();
+  const color = MAT_COLOR[node.material] || 0xa3acb6;
+  if (mesh) {
+    for (const p of mesh.parts) {
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(p.pos, 3)); if (p.idx) geo.setIndex(new T.BufferAttribute(p.idx, 1));
+      geo.computeVertexNormals();
+      inner.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.55, side: T.DoubleSide })));
+    }
+    inner.add(new T.Box3Helper(new T.Box3().setFromObject(inner), accent));
+  } else if (g.x > 0 && g.y > 0 && g.z > 0) {
+    const fill = Math.min(1, (g.volume || 0) * 1000 / (g.x * g.y * g.z));
+    if (node.process === 'turning') {
+      const rad = Math.min(g.x, g.y) / 2, cyl = new T.CylinderGeometry(rad, rad, g.z, 48);
+      const m = new T.Mesh(cyl, new T.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.5 })); m.rotation.x = Math.PI / 2; inner.add(m);
+      const e = new T.LineSegments(new T.EdgesGeometry(cyl, 30), new T.LineBasicMaterial({ color: accent })); e.rotation.x = Math.PI / 2; inner.add(e);
+    } else {
+      const geo = new T.BoxGeometry(g.x, g.y, g.z);
+      inner.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.6, transparent: true, opacity: 0.18 + 0.55 * fill })));
+      inner.add(new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: accent })));
+    }
+  }
+  const box = new T.Box3().setFromObject(inner), c = new T.Vector3(), sz = new T.Vector3();
+  box.getCenter(c); box.getSize(sz); inner.position.sub(c);
+  const wrap = new T.Group(); wrap.add(inner); return { obj: wrap, size: sz };
+}
+function madeParts(node, out = []) { if (node.type === 'made') out.push(node); (node.children || []).forEach(c => madeParts(c, out)); return out; }
+function v3Build(node) {
+  const T = V3.T;
+  if (V3.group) { V3.scene.remove(V3.group); V3.group.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); }
+  const accent = new T.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1d5fb8');
+  const grp = new T.Group(), items = (node.type === 'made' ? [node] : madeParts(node)).slice(0, 24).map(n => v3Item(T, n, accent));
+  const gap = Math.max(10, ...items.map(i => Math.max(i.size.x, i.size.y) * 0.25));
+  const total = items.reduce((a, i) => a + i.size.x, 0) + gap * Math.max(0, items.length - 1);
+  let x = -total / 2;
+  for (const i of items) { i.obj.position.x = x + i.size.x / 2; x += i.size.x + gap; grp.add(i.obj); }
+  const sz = new T.Vector3(); new T.Box3().setFromObject(grp).getSize(sz);
+  V3.dist = Math.max(sz.x, sz.y, sz.z, 1) * (items.length > 1 ? 1.9 : 2.6);
+  V3.multi = items.length > 1;
+  V3.scene.add(grp); V3.group = grp;
+}
+async function mountViewer(node) {
+  const host = document.getElementById('viewer3d'); if (!host || !node || !['made', 'assembly'].includes(node.type)) return;
+  const msg = host.querySelector('.v3msg'), cap = host.querySelector('.v3cap');
+  const g = node.geom || {}, mat = S.rules.materials[node.material], mesh = MESH.get(node.id);
+  const fill = g.x && g.y && g.z ? g.volume * 1000 / (g.x * g.y * g.z) : 0;
+  const parts = node.type === 'assembly' ? madeParts(node) : [];
+  const rn = S.res.nodes.find(x => x.id === node.id);
+  if (node.type === 'assembly') cap.innerHTML = `<span>${parts.map(p => esc(p.ref)).join(' · ')}</span><span>${parts.length} ${t('madeParts')} · ${rn ? fnum(rn.massU, 3) + ' kg' : ''}</span>`;
+  else cap.innerHTML = `<span>${esc(mesh ? mesh.name : t('bboxOnly'))}</span><span>${fnum(g.x, 1)} × ${fnum(g.y, 1)} × ${fnum(g.z, 1)} mm · ${fnum(g.volume, 2)} cm³ · ${mat ? fnum(g.volume * mat.density / 1000, 3) + ' kg' : ''} · ${t('fill')} ${pct(fill)}</span>`;
+  host.title = t('dragHint');
+  let T; try { T = await getThree(); } catch (e) { msg.textContent = t('v3fail'); return; }
+  if (!host.isConnected) return;
+  if (!V3) { try { v3Init(T); } catch (e) { msg.textContent = t('v3fail'); return; } }
+  msg.remove();
+  host.insertBefore(V3.r.domElement, host.firstChild);
+  const key = node.type === 'assembly' ? [node.id, JSON.stringify(parts.map(p => [p.id, p.geom, p.material, p.process, MESH.get(p.id)?.stamp || 0]))].join('|') : [node.id, JSON.stringify(g), node.material, node.process, mesh ? mesh.stamp : 0].join('|');
+  if (V3.key !== key) { const same = V3.key.split('|')[0] === node.id; v3Build(node); V3.key = key; if (!same) { V3.rx = -0.55; V3.ry = 0.65; V3.auto = true; } }
+  const w = host.clientWidth, h = host.clientHeight; V3.r.setSize(w, h, false); V3.cam.aspect = w / h; V3.cam.updateProjectionMatrix();
+  v3Loop();
+}
+function nestHtml(nodeId) {
+  const rn = S.res.nodes.find(x => x.id === nodeId), node = findNode(nodeId);
+  if (!rn || !rn.info || !rn.info.perPlate || !node) return '';
+  const info = rn.info, M = S.rules.machines[info.machine], g = node.geom, s = V(S.rules.am_lpbf.part_spacing_mm);
+  const fw = g.x + s, fh = g.y + s, cols = Math.max(1, Math.floor(M.plate_x / fw)), rows = Math.max(1, Math.floor(M.plate_y / fh));
+  const slots = Math.min(info.perPlate, cols * rows), filled = Math.min(slots, Math.ceil(info.nb));
+  const W = 260, k = W / M.plate_x, H = M.plate_y * k;
+  const ox = (M.plate_x - cols * fw) / 2 + s / 2, oy = (M.plate_y - rows * fh) / 2 + s / 2;
+  let r = '';
+  for (let i = 0; i < slots; i++) {
+    const cx = i % cols, cy = Math.floor(i / cols);
+    const x = (ox + cx * fw) * k, y = (oy + cy * fh) * k, on = i < filled;
+    r += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(g.x * k).toFixed(1)}" height="${(g.y * k).toFixed(1)}" rx="2" fill="${on ? 'var(--c-material)' : 'none'}" fill-opacity="${on ? 0.55 : 0}" stroke="var(--c-material)" stroke-width="1" ${on ? '' : 'stroke-dasharray="3 3"'}/>`;
+  }
+  return `<div class="nest"><div class="section-t" style="margin-top:0">${t('nestT')}</div>
+    <svg viewBox="-2 -2 ${W + 4} ${H + 4}" role="img" aria-label="${t('nestT')}"><rect x="0" y="0" width="${W}" height="${H}" rx="4" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/>${r}</svg>
+    <div class="hint" style="margin-top:6px">${esc(M.name)} · ${M.plate_x}×${M.plate_y} mm<br>${filled} ${t('partsOnPlate')} · ${t('maxPlate')} ${info.perPlate} · ${info.builds} ${t('buildOf')}(s) · ${fnum(info.tBuild, 1)} h</div></div>`;
 }
 
 /* ---------- exports ---------- */
@@ -1300,6 +1429,7 @@ document.addEventListener('drop', e => {
 });
 document.addEventListener('dragend', () => { dragId = null; document.querySelectorAll('.tn.drop').forEach(x => x.classList.remove('drop')); });
 
+window.addEventListener('resize', () => { const n = findNode(S.sel); if (document.getElementById('viewer3d') && n) mountViewer(n); });
 /* ---------- boot ---------- */
 if (!restore()) { S.rules = defaultRules(); S.project = sampleProject(); }
 S.sel = S.sel || S.project.root.id;

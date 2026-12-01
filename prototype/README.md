@@ -1,6 +1,6 @@
 # Should-Cost Workbench — prototype
 
-Single-file mockup (`should-cost.html`) of the costing tool: machining (milling, turning), LPBF additive
+Single-file mockup (`should-cost.html`) of the costing tool, with automatic 3D view of each part or assembly (Three.js r128) and LPBF plate nesting view: machining (milling, turning), LPBF additive
 manufacturing, multi-level BOM with assembly operations, expert modules (heat / surface treatment, CMM, FAI,
 NDT / X-ray, certification, logistics), quantity ladder, machining-vs-AM comparison and engineering-change costing.
 
